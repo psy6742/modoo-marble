@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="모두의 마블 계산기">
+<meta name="apple-mobile-web-app-title" content="우리 집 보드게임">
 <meta name="theme-color" content="#1b4fd8">
-<title>🎲 모두의 마블 자산 계산기</title>
+<title>🎲 우리 집 보드게임</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <style>
   :root{
@@ -322,9 +324,365 @@
     .panels{grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) minmax(0,.9fr);}
     .brand small{display:none;}
   }
+
+  /* =========================================================
+     우리 집 보드게임 — 홈 화면 (시안 1:1, #viewHome 범위)
+     ========================================================= */
+  .view{height:100%; min-height:0;}
+  #viewHome .app{display:flex; flex-direction:column; gap:clamp(6px,.9vh,9px); height:100%;}
+  #viewHome .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:linear-gradient(180deg,#ffffff,#f7fbff);
+    border:2px solid #cfe0f5; border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:4px 12px 4px 14px; height:clamp(50px,7.2vh,60px); flex:0 0 auto;
+  }
+  #viewHome .brand{display:flex; align-items:center; gap:9px; min-width:0;}
+  #viewHome .brand .dice{font-size:clamp(24px,2.7vh,30px); line-height:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));}
+  #viewHome .brand h1{margin:0; font-size:clamp(19px,2.45vw,26px); font-weight:900; letter-spacing:-.7px; color:var(--royal-dark); white-space:nowrap;}
+  #viewHome .brand .sub{font-size:clamp(10px,.92vw,12px); font-weight:700; color:var(--ink-soft); letter-spacing:-.2px; margin-left:4px; padding-left:10px; border-left:1.5px solid #d5e2f2; white-space:nowrap;}
+  #viewHome .top-right{display:flex; align-items:center; gap:8px; flex:0 0 auto;}
+  #viewHome .settings{
+    display:flex; align-items:center; gap:6px;
+    height:clamp(34px,4.6vh,42px); padding:0 clamp(11px,1.1vw,16px);
+    border-radius:12px; border:2px solid #cfe0f5;
+    background:linear-gradient(180deg,#ffffff,#eef5ff);
+    color:var(--royal-dark); font-weight:900; font-size:clamp(12px,1.1vw,14.5px);
+    box-shadow:0 2px 0 rgba(18,35,61,.07); white-space:nowrap;
+  }
+  #viewHome .settings:active{transform:translateY(1px);}
+  #viewHome .settings .ico{font-size:clamp(15px,1.5vw,18px); line-height:1;}
+
+  #viewHome .main{flex:1; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:clamp(6px,.9vh,9px);}
+  #viewHome .section{
+    display:flex; flex-direction:column; min-height:0;
+    background:rgba(255,255,255,.55);
+    border:2px solid rgba(207,224,245,.95); border-radius:18px;
+    box-shadow:0 1px 0 rgba(18,35,61,.06), 0 3px 10px rgba(18,35,61,.08);
+    padding:clamp(5px,.7vh,8px) clamp(6px,.7vw,9px) clamp(6px,.8vh,9px);
+  }
+  #viewHome .section-head{display:flex; align-items:center; gap:7px; padding:0 2px clamp(3px,.5vh,5px); flex:0 0 auto;}
+  #viewHome .section-head .bar{width:5px; height:clamp(13px,1.7vh,17px); border-radius:3px; background:var(--royal);}
+  #viewHome .section-head h2{margin:0; font-size:clamp(13px,1.35vw,16.5px); font-weight:900; letter-spacing:-.4px; color:var(--ink); white-space:nowrap;}
+  #viewHome .section-head .count{
+    font-size:clamp(9px,.82vw,11px); font-weight:900; color:#fff; background:var(--royal);
+    border-radius:999px; padding:2px 8px; white-space:nowrap;
+  }
+  #viewHome .section-head .note{margin-left:auto; font-size:clamp(9px,.8vw,11px); font-weight:700; color:var(--ink-soft); white-space:nowrap;}
+  #viewHome .section.two .section-head .bar{background:var(--green);}
+  #viewHome .section.two .section-head .count{background:var(--green);}
+
+  #viewHome .grid{flex:1; min-height:0; display:grid; gap:clamp(5px,.62vw,8px);}
+  #viewHome .grid.calc{grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:auto;}
+  #viewHome .grid.calc .card .cover{flex:none; aspect-ratio:4/5;}
+  #viewHome .grid.shelf{grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); row-gap:clamp(4px,.55vh,6px);}
+
+  #viewHome .card{
+    display:flex; flex-direction:column; min-height:0; width:100%;
+    background:#fff; border-radius:14px; overflow:hidden;
+    border:2px solid #d6e3f5;
+    box-shadow:0 2px 0 rgba(18,35,61,.07), 0 4px 12px rgba(18,35,61,.09);
+    padding:clamp(4px,.55vh,6px); text-align:center;
+  }
+  #viewHome .card:active{transform:translateY(1px);}
+  #viewHome .card .cover{
+    position:relative; flex:1; min-height:0; border-radius:10px; overflow:hidden;
+    background:#e9f1fb;
+  }
+  #viewHome .card .cover img{width:100%; height:100%; object-fit:cover; display:block;}
+  #viewHome .badge{
+    position:absolute; top:6px; left:6px; z-index:2;
+    font-size:clamp(8.5px,.74vw,10.5px); font-weight:900; letter-spacing:-.2px;
+    padding:2.5px 7px; border-radius:999px; color:#fff; white-space:nowrap;
+    box-shadow:0 2px 4px rgba(0,0,0,.18); border:1.5px solid rgba(255,255,255,.75);
+  }
+  #viewHome .badge.ok{background:#2e9e5b;}
+  #viewHome .badge.ai{background:linear-gradient(135deg,#7c4dff,#c04bf0);}
+  #viewHome .badge.hint{background:linear-gradient(135deg,#ff8a00,#f2542d);}
+  #viewHome .badge.soon{background:#7b8798;}
+  #viewHome .badge.pick{background:var(--royal);}
+
+  #viewHome .card .info{padding:clamp(3px,.45vh,5px) 3px 1px; flex:0 0 auto;}
+  #viewHome .card .name{
+    font-size:clamp(11.5px,1.08vw,14px); font-weight:900; letter-spacing:-.35px; line-height:1.18;
+    color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:keep-all;
+  }
+  #viewHome .card .desc{
+    margin-top:2px; font-size:clamp(9.5px,.86vw,11.5px); font-weight:700; color:var(--ink-soft);
+    letter-spacing:-.2px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #viewHome .card.soon{background:#f6f8fb; border-color:#dbe3ee; box-shadow:0 1px 0 rgba(18,35,61,.05);}
+  #viewHome .card.soon .cover img{filter:grayscale(.78) brightness(1.04); opacity:.62;}
+  #viewHome .card.soon .cover::after{content:""; position:absolute; inset:0; background:rgba(238,243,250,.28);}
+  #viewHome .card.soon .name{color:#4d5f76;}
+
+  #viewHome .shelf-card{
+    display:flex; flex-direction:column; min-height:0; width:100%;
+    background:#fff; border-radius:12px; overflow:hidden;
+    border:1.5px solid #dbe5f3;
+    box-shadow:0 1px 0 rgba(18,35,61,.06), 0 3px 8px rgba(18,35,61,.07);
+    padding:clamp(3px,.42vh,5px); text-align:center;
+  }
+  #viewHome .shelf-card:active{transform:translateY(1px);}
+  #viewHome .shelf-card .cover{position:relative; flex:1; min-height:0; border-radius:8px; overflow:hidden; background:#e9f1fb;}
+  #viewHome .shelf-card .cover img{width:100%; height:100%; object-fit:cover; display:block;}
+  #viewHome .shelf-card .name{
+    flex:0 0 auto; text-align:center; padding:clamp(2px,.35vh,4px) 1px 1px;
+    font-size:clamp(9.5px,.92vw,12px); font-weight:800; letter-spacing:-.25px; color:#20324c;
+    line-height:1.12; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; word-break:keep-all;
+  }
+  @media (max-width:1100px){
+    #viewHome .brand .sub{display:none;}
+  }
+
+  /* =========================================================
+     게임 화면 공통 (← 홈 · 📖 설명서 바)
+     ========================================================= */
+  .game-shell{height:100%; min-height:0; display:flex; flex-direction:column; gap:6px;}
+  .game-shell > .app{height:auto; flex:1 1 auto; min-height:0;}
+  .gbar{
+    display:flex; align-items:center; gap:10px; height:44px; flex:0 0 auto; padding:0 10px;
+    background:linear-gradient(180deg,#ffffff,#f7fbff); border:2px solid #cfe0f5; border-radius:14px;
+    box-shadow:0 2px 0 rgba(18,35,61,.08), 0 4px 12px rgba(18,35,61,.08);
+  }
+  .gbtn{
+    height:32px; padding:0 12px; border-radius:10px; font-weight:900; font-size:13px;
+    border:2px solid #cfdff2; background:#fff; color:var(--royal-dark);
+    box-shadow:0 2px 0 #c3d5ea; white-space:nowrap; flex:0 0 auto;
+  }
+  .gbtn.home{background:linear-gradient(180deg,#ffffff,#eef5ff);}
+  .gbtn.rule{background:linear-gradient(180deg,#fff7d6,#ffe79a); border-color:#efc95b; color:#6b4a00; box-shadow:0 2px 0 #d9ae33;}
+  .gbtn:active{transform:translateY(1px); box-shadow:none;}
+  .gtitle{display:flex; align-items:center; gap:7px; font-weight:900; font-size:16px; letter-spacing:-.4px; color:var(--ink); white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+  .gtitle .gsub{font-size:11px; font-weight:800; color:var(--ink-soft); padding-left:8px; border-left:1.5px solid #d5e2f2;}
+  .gtitle .gchip{font-size:10.5px; font-weight:900; color:#fff; border-radius:999px; padding:2px 8px; background:var(--royal);}
+  .gtitle .gchip.soon{background:#7b8798;}
+  .gtitle .gchip.ai{background:linear-gradient(135deg,#7c4dff,#c04bf0);}
+  .gtitle .gchip.hint{background:linear-gradient(135deg,#ff8a00,#f2542d);}
+  .gbar-right{margin-left:auto; display:flex; align-items:center; gap:8px; flex:0 0 auto;}
+  @media (max-width:1100px){ .gtitle .gsub{display:none;} }
+
+  /* ---------- 2단계 준비 중 · 힌트 준비 중 화면 ---------- */
+  .game-body{flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:2px;}
+  .coming-card{
+    display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:clamp(14px,2vw,24px);
+    width:min(980px,100%); max-height:100%; background:#fff; border:2px solid #dbe6f4; border-radius:20px;
+    box-shadow:var(--shadow); padding:clamp(12px,1.8vh,18px) clamp(14px,1.8vw,22px); overflow:hidden;
+  }
+  .coming-cover{position:relative; height:clamp(280px,56vh,420px); border-radius:14px; overflow:hidden; background:#e9f1fb; align-self:center;}
+  .coming-cover img{width:100%; height:100%; object-fit:cover; display:block;}
+  .coming-cover.gray img{filter:grayscale(.8) brightness(1.03); opacity:.66;}
+  .coming-cover .coming-badge{
+    position:absolute; top:10px; left:10px; font-size:12px; font-weight:900; color:#fff;
+    padding:4px 10px; border-radius:999px; box-shadow:0 2px 6px rgba(0,0,0,.22); border:1.5px solid rgba(255,255,255,.8);
+  }
+  .coming-badge.ai{background:linear-gradient(135deg,#7c4dff,#c04bf0);}
+  .coming-badge.hint{background:linear-gradient(135deg,#ff8a00,#f2542d);}
+  .coming-badge.soon{background:#7b8798;}
+  .coming-info{display:flex; flex-direction:column; justify-content:center; gap:clamp(6px,1vh,10px); min-width:0; overflow:hidden;}
+  .coming-kicker{font-size:12px; font-weight:900; color:var(--royal-dark); letter-spacing:-.2px;}
+  .coming-kicker.ai{color:#6a35d8;}
+  .coming-kicker.hint{color:#c34710;}
+  .coming-kicker.soon{color:#5d6d82;}
+  .coming-info h2{margin:0; font-size:clamp(20px,2.3vw,28px); font-weight:900; letter-spacing:-.7px; color:var(--ink); line-height:1.15;}
+  .coming-lead{margin:0; font-size:clamp(12.5px,1.05vw,14.5px); font-weight:700; color:var(--ink-soft); line-height:1.5; word-break:keep-all;}
+  .coming-steps{list-style:none; margin:2px 0 0; padding:0; display:flex; flex-direction:column; gap:6px;}
+  .coming-steps li{display:flex; align-items:center; gap:9px; padding:6px 9px; border-radius:11px; background:#f6f9fe; border:1.5px solid #e3ecf8;}
+  .coming-steps li b{flex:0 0 auto; width:24px; height:24px; border-radius:50%; background:var(--royal); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900;}
+  .coming-steps li div{display:flex; flex-direction:column; min-width:0;}
+  .coming-steps li strong{font-size:13px; font-weight:900; color:var(--ink); letter-spacing:-.2px;}
+  .coming-steps li span{font-size:11px; font-weight:700; color:var(--ink-soft);}
+  .coming-key{font-size:12px; font-weight:800; color:#4c5f78; background:#f8fbff; border:1.5px dashed #cfe0f5; border-radius:10px; padding:6px 9px; line-height:1.4;}
+  .coming-key.ok{color:#1c6b41; background:#f0fbf4; border-color:#b9e5c9;}
+  .coming-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:2px;}
+  .coming-btn{height:38px; padding:0 14px; border-radius:11px; font-weight:900; font-size:13px; background:#fff; border:2px solid #cfdff2; color:var(--royal-dark); box-shadow:0 2px 0 #c3d5ea; white-space:nowrap;}
+  .coming-btn:active{transform:translateY(1px); box-shadow:none;}
+  .coming-btn.rule{background:linear-gradient(180deg,#fff7d6,#ffe79a); border-color:#efc95b; color:#6b4a00; box-shadow:0 2px 0 #d9ae33;}
+  .coming-btn.hint{background:linear-gradient(180deg,#ffe9d4,#ffd2a6); border-color:#f0a55f; color:#7a3400; box-shadow:0 2px 0 #d58b45;}
+  .hint-steps{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:2px;}
+  .hint-step{display:flex; flex-direction:column; gap:4px; padding:8px 9px; border-radius:12px; border:1.5px solid #e3ecf8; background:#f8fbff;}
+  .hint-step .num{width:22px; height:22px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:900;}
+  .hint-step.s1 .num{background:#ffb020;}
+  .hint-step.s2 .num{background:#ff7a2f;}
+  .hint-step.s3 .num{background:#e0483d;}
+  .hint-step b{font-size:12.5px; font-weight:900; color:var(--ink); letter-spacing:-.25px;}
+  .hint-step p{margin:0; font-size:11px; font-weight:700; color:var(--ink-soft); line-height:1.38; word-break:keep-all;}
+
+  /* =========================================================
+     새 모달 (설정 · 규칙서 · 고민 확인) — 계산기 모달과 분리
+     ========================================================= */
+  .hg-overlay{
+    position:fixed; inset:0; background:rgba(12,24,42,.55); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; padding:14px; z-index:70;
+  }
+  .hg-overlay.open{display:flex; animation:fadein .16s ease;}
+  .hg-modal{
+    position:relative; width:min(760px,100%); max-height:92vh; background:#fff; border-radius:20px;
+    box-shadow:0 24px 60px rgba(0,0,0,.35); display:flex; flex-direction:column; overflow:hidden; border:3px solid #fff;
+  }
+  .hg-mhead{display:flex; align-items:center; gap:8px; padding:12px 16px; background:linear-gradient(180deg,#1b4fd8,#133a9e); color:#fff; flex:0 0 auto;}
+  .hg-mhead h3{margin:0; font-size:18px; font-weight:900; letter-spacing:-.4px;}
+  .hg-mhead .hg-sub{font-size:11.5px; font-weight:700; opacity:.85; margin-left:4px;}
+  .hg-x{margin-left:auto; width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,.18); color:#fff; font-size:16px; font-weight:900; flex:0 0 auto;}
+  .hg-mbody{padding:14px 16px; overflow:auto; min-height:0; flex:1 1 auto;}
+  .hg-mfoot{display:flex; gap:8px; justify-content:flex-end; align-items:center; padding:10px 14px; border-top:2px solid #eef3fa; flex:0 0 auto; background:#fff;}
+
+  /* ---------- 설정 모달 ---------- */
+  .st-modal{width:min(720px,100%);}
+  .st-card{border:2px solid #e1eaf6; border-radius:14px; padding:12px 14px; background:#fff; margin-bottom:10px;}
+  .st-card.soft{background:#f7faff;}
+  .st-h{font-size:14px; font-weight:900; letter-spacing:-.3px; color:var(--ink); margin-bottom:5px;}
+  .st-desc{margin:0 0 8px; font-size:12.5px; font-weight:700; color:#52657e; line-height:1.45; word-break:keep-all;}
+  .st-keyrow{display:flex; gap:6px; align-items:center;}
+  .st-keyrow input{
+    flex:1; min-width:0; height:40px; border:2px solid #dbe6f4; border-radius:11px; padding:0 11px;
+    font-size:14px; font-weight:800; background:#f8fbff; letter-spacing:.3px;
+  }
+  .st-keyrow input:focus{outline:none; border-color:var(--royal); background:#fff;}
+  .st-actions{display:flex; gap:7px; flex-wrap:wrap; margin-top:8px;}
+  .st-btn{height:36px; padding:0 14px; border-radius:10px; font-weight:900; font-size:13px; border:2px solid #cfdff2; background:#fff; color:var(--royal-dark); box-shadow:0 2px 0 #c3d5ea; white-space:nowrap;}
+  .st-btn:active{transform:translateY(1px); box-shadow:none;}
+  .st-btn.primary{background:linear-gradient(180deg,#2f6bf0,#1b4fd8); border-color:#1540b4; color:#fff; box-shadow:0 2px 0 #10328f;}
+  .st-btn.ghost{background:#f4f8fe;}
+  .st-btn.test{background:linear-gradient(180deg,#e9fbf3,#c9f3df); border-color:#8bd9b5; color:#0f5b3a; box-shadow:0 2px 0 #74c4a0;}
+  .st-btn:disabled{opacity:.5;}
+  .st-status{margin-top:8px; font-size:12px; font-weight:800; color:#5d6f87; background:#f6f9fe; border-radius:9px; padding:6px 9px; line-height:1.4;}
+  .st-status.ok{color:#1c6b41; background:#f0fbf4;}
+  .st-testresult{margin-top:7px; font-size:12.5px; font-weight:800; border-radius:9px; padding:7px 10px; line-height:1.45; word-break:keep-all;}
+  .st-testresult.ok{color:#155e38; background:#eafaf1; border:1.5px solid #b8e5c8;}
+  .st-testresult.err{color:#9b2c2c; background:#fff3f3; border:1.5px solid #f3c9c9;}
+  .st-testresult.wait{color:#5c4b00; background:#fff9e3; border:1.5px solid #f0df9a;}
+  .st-card ol{margin:4px 0 6px; padding-left:20px; font-size:12.5px; font-weight:700; color:#3f536d; line-height:1.6;}
+  .st-card ol b{color:var(--royal-dark);}
+  .st-card code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; background:#eef4fc; border-radius:5px; padding:1px 5px; color:#21406e;}
+  .st-note{margin:6px 0 0; font-size:11.5px; font-weight:700; color:#5d6f87; line-height:1.45; word-break:keep-all;}
+
+  /* ---------- 규칙서 뷰어 모달 ---------- */
+  .rb-modal{width:min(1080px,100%); height:92vh; max-height:92vh;}
+  .rb-header{display:flex; align-items:center; gap:10px; padding:10px 14px; background:linear-gradient(180deg,#1b4fd8,#133a9e); color:#fff; flex:0 0 auto;}
+  .rb-head-ic{font-size:24px; line-height:1;}
+  .rb-head-txt{min-width:0;}
+  .rb-head-txt h3{margin:0; font-size:18px; font-weight:900; letter-spacing:-.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .rb-head-txt .rb-sub{font-size:11.5px; font-weight:700; opacity:.85;}
+  .rb-searchbar{display:flex; align-items:center; gap:8px; padding:8px 12px; background:#f4f8fe; border-bottom:2px solid #e2ecf8; flex:0 0 auto; flex-wrap:wrap;}
+  .rb-searchbox{flex:1 1 320px; display:flex; align-items:center; gap:6px; background:#fff; border:2px solid #cfdff2; border-radius:11px; padding:0 4px 0 10px; height:40px; min-width:0;}
+  .rb-searchbox:focus-within{border-color:var(--royal); box-shadow:0 0 0 3px rgba(27,79,216,.13);}
+  .rb-searchbox .mag{font-size:15px;}
+  .rb-searchbox input{flex:1; min-width:0; border:none; background:transparent; font-size:14.5px; font-weight:800; height:34px; padding:0;}
+  .rb-searchbox input:focus{outline:none;}
+  .rb-searchbox input::-webkit-search-cancel-button{display:none;}
+  .rb-clearbtn{height:28px; padding:0 9px; border-radius:8px; font-size:11.5px; font-weight:900; color:#5d6f87; background:#eef4fc;}
+  .rb-matchinfo{font-size:12px; font-weight:900; color:#41566f; background:#fff; border:1.5px solid #dbe6f4; border-radius:9px; padding:6px 9px; white-space:nowrap;}
+  .rb-matchinfo.hit{color:#8a4b00; background:#fff6dd; border-color:#f0d488;}
+  .rb-matchinfo.miss{color:#9b2c2c; background:#fff2f2; border-color:#f1c8c8;}
+  .rb-matchnav{display:flex; gap:4px;}
+  .rb-matchnav button{width:36px; height:36px; border-radius:10px; border:2px solid #cfdff2; background:#fff; font-size:13px; font-weight:900; color:var(--royal-dark);}
+  .rb-matchnav button:disabled{opacity:.35;}
+  .rb-body{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:196px minmax(0,1fr);}
+  .rb-toc{overflow-y:auto; border-right:2px solid #eef3fa; padding:8px 7px; background:#fbfdff; display:flex; flex-direction:column; gap:3px;}
+  .rb-toc .toc-ttl{font-size:10.5px; font-weight:900; color:#8fa0b8; padding:2px 6px 4px; letter-spacing:.2px;}
+  .rb-toc button{display:flex; align-items:center; gap:6px; width:100%; text-align:left; border-radius:8px; padding:5px 7px; font-size:11.5px; font-weight:800; color:#3f536d; line-height:1.25;}
+  .rb-toc button .pn{flex:0 0 auto; width:22px; height:20px; border-radius:6px; background:#e9f1fc; color:#42608f; font-size:10.5px; font-weight:900; display:flex; align-items:center; justify-content:center;}
+  .rb-toc button.on{background:#e6f0ff; color:var(--royal-dark);}
+  .rb-toc button.on .pn{background:var(--royal); color:#fff;}
+  .rb-toc button.has-hit .pn{background:#ffe08a; color:#6b4300;}
+  .rb-toc button.on.has-hit .pn{background:#e08a00; color:#fff;}
+  .rb-page{overflow-y:auto; padding:14px 20px 22px; -webkit-overflow-scrolling:touch;}
+  .rb-page-head{display:flex; align-items:center; gap:8px; margin-bottom:8px; padding-bottom:7px; border-bottom:2px dashed #e2ecf8;}
+  .rb-page-head .num{font-size:11px; font-weight:900; color:#fff; background:var(--royal); border-radius:999px; padding:2px 9px; white-space:nowrap;}
+  .rb-page-head h4{margin:0; font-size:18px; font-weight:900; letter-spacing:-.4px; color:var(--ink);}
+  .rb-paras{display:flex; flex-direction:column; gap:8px;}
+  .rb-p{
+    margin:0; font-size:14.5px; font-weight:600; line-height:1.62; color:#1f3450; letter-spacing:-.15px;
+    padding:6px 10px 6px 12px; border-radius:9px; border-left:4px solid #dce8f7; background:#fbfdff; word-break:keep-all;
+  }
+  .rb-p.hitp{background:#fffdf3; border-left-color:#f5c84c;}
+  .rb-p mark.rb-hl{background:#ffe680; color:inherit; border-radius:3px; padding:0 2px; font-weight:900;}
+  .rb-p mark.rb-hl.cur{background:#ff9f43; color:#3a1c00; box-shadow:0 0 0 2px rgba(255,159,67,.45);}
+  .rb-empty{padding:40px 20px; text-align:center; font-size:14px; font-weight:800; color:#6a7e97;}
+  .rb-foot{display:flex; align-items:center; gap:8px; padding:8px 14px; border-top:2px solid #eef3fa; background:#fff; flex:0 0 auto;}
+  .rb-foot button{height:34px; padding:0 12px; border-radius:10px; font-weight:900; font-size:12.5px; border:2px solid #cfdff2; background:#fff; color:var(--royal-dark); box-shadow:0 2px 0 #c3d5ea; white-space:nowrap;}
+  .rb-foot button:disabled{opacity:.4;}
+  .rb-foot button.rb-done{margin-left:auto; background:linear-gradient(180deg,#ffd76a,#f5b21c); border-color:#e0a10c; color:#3d2a00; box-shadow:0 2px 0 #c98d06;}
+  .rb-foot .pgno{font-size:13px; font-weight:900; color:var(--ink); min-width:86px; text-align:center; font-variant-numeric:tabular-nums;}
+
+  /* ---------- 고민 확인 팝업 미리보기 ---------- */
+  .check-modal{width:min(480px,100%); text-align:center;}
+  .check-body{padding:20px 20px 12px;}
+  .check-emoji{font-size:40px; line-height:1;}
+  .check-body h3{margin:6px 0 4px; font-size:20px; font-weight:900; letter-spacing:-.4px; color:var(--ink);}
+  .check-body p{margin:0; font-size:13.5px; font-weight:700; color:var(--ink-soft); line-height:1.55; word-break:keep-all;}
+  .check-body .check-note{display:inline-block; margin-top:9px; font-size:11px; font-weight:800; color:#8a5a00; background:#fff6dc; border:1.5px solid #f0d488; border-radius:999px; padding:3px 10px;}
+  .check-foot{display:flex; gap:8px; justify-content:center; padding:6px 16px 16px; flex-wrap:wrap;}
+  .check-btn{height:40px; padding:0 15px; border-radius:11px; font-size:13.5px; font-weight:900; border:2px solid #cfdff2; background:#fff; color:var(--royal-dark); box-shadow:0 2px 0 #c3d5ea; white-space:nowrap;}
+  .check-btn.think{background:linear-gradient(180deg,#e9fbf3,#c9f3df); border-color:#8bd9b5; color:#0f5b3a; box-shadow:0 2px 0 #74c4a0;}
+  .check-btn:active{transform:translateY(1px); box-shadow:none;}
+
+  /* ---------- 홈 전용 토스트 ---------- */
+  .hg-toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px);
+    background:#12233d; color:#fff; padding:10px 18px; border-radius:999px; font-weight:800; font-size:13px;
+    opacity:0; pointer-events:none; transition:all .22s ease; z-index:95; box-shadow:0 8px 20px rgba(0,0,0,.3);
+    max-width:86vw; text-align:center;
+  }
+  .hg-toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:900px){
+    .coming-card{grid-template-columns:1fr; overflow:auto;}
+    .coming-cover{height:220px;}
+    .rb-body{grid-template-columns:1fr;}
+    .rb-toc{display:none;}
+  }
+
 </style>
 </head>
 <body>
+<section id="viewHome" class="view hg" aria-label="우리 집 보드게임 홈">
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dice" aria-hidden="true">🎲</span>
+        <h1>우리 집 보드게임</h1>
+        <span class="sub">계산기 · 힌트 · 보유 컬렉션</span>
+      </div>
+      <div class="top-right">
+        <button class="settings" id="btnSettings" type="button"><span class="ico" aria-hidden="true">⚙️</span>설정</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="section one" aria-label="계산기 · 힌트 보드게임">
+        <div class="section-head">
+          <span class="bar"></span>
+          <h2>계산기 · 힌트 보드게임</h2>
+          <span class="count">6종</span>
+          <span class="note">점수 계산과 단계별 힌트를 도와줘요</span>
+        </div>
+        <div class="grid calc" id="calcGrid"></div>
+      </section>
+
+      <section class="section two" aria-label="우리 집 보드게임 보유 목록">
+        <div class="section-head">
+          <span class="bar"></span>
+          <h2>우리 집 보드게임</h2>
+          <span class="count">16종</span>
+          <span class="note">우리 집에 있는 게임 목록이에요</span>
+        </div>
+        <div class="grid shelf" id="shelfGrid"></div>
+      </section>
+    </main>
+  </div>
+</section>
+
+<section id="viewModoo" class="view" hidden aria-label="모두의 마블 자산 계산기">
+  <div class="game-shell">
+    <div class="gbar" aria-label="모두의 마블 상단 바">
+      <button class="gbtn home" type="button" data-go-home>← 홈</button>
+      <div class="gtitle"><span aria-hidden="true">🎲</span> 모두의 마블 <span class="gsub">자산 계산기</span><span class="gchip">사용 가능</span></div>
+      <div class="gbar-right">
+        <button class="gbtn rule" type="button" data-open-rule="modoo">📖 설명서</button>
+      </div>
+    </div>
+
 <div class="app">
 
   <!-- ============ HEADER ============ -->
@@ -432,6 +790,15 @@
     </section>
   </main>
 </div>
+  </div>
+</section>
+
+<section id="viewGame" class="view" hidden aria-label="보드게임 화면">
+  <div class="game-shell">
+    <div class="gbar" id="gameBar"></div>
+    <div class="game-body" id="gameBody"></div>
+  </div>
+</section>
 
 <!-- ============ RANKING MODAL ============ -->
 <div class="overlay" id="ovRanking" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
@@ -493,6 +860,110 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- ============ 우리 집 보드게임: 설정 모달 ============ -->
+<div class="hg-overlay" id="hgSettings" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+  <div class="hg-modal st-modal">
+    <div class="hg-mhead">
+      <h3 id="stTitle">⚙️ 설정</h3>
+      <button class="hg-x" type="button" data-hgclose="hgSettings" aria-label="닫기">✕</button>
+    </div>
+    <div class="hg-mbody">
+      <section class="st-card">
+        <div class="st-h">🔑 Gemini API 키</div>
+        <p class="st-desc">캐스캐디아 · 티켓 투 라이드 유럽의 <b>AI 사진 점수 계산기(2단계)</b>에서 쓸 키예요. 지금 넣어 두면 2단계가 열릴 때 바로 쓸 수 있어요.</p>
+        <div class="st-keyrow">
+          <input id="geminiKeyInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza… (Gemini API 키를 붙여넣으세요)" aria-label="Gemini API 키">
+          <button class="st-btn ghost" id="btnToggleKey" type="button">보기</button>
+        </div>
+        <div class="st-actions">
+          <button class="st-btn primary" id="btnSaveKey" type="button">💾 저장</button>
+          <button class="st-btn ghost" id="btnDeleteKey" type="button">삭제</button>
+          <button class="st-btn test" id="btnTestKey" type="button">🔌 연결 테스트</button>
+        </div>
+        <div class="st-status" id="keyStatus" aria-live="polite">아직 저장된 키가 없어요.</div>
+        <div class="st-testresult" id="testResult" hidden aria-live="polite"></div>
+      </section>
+
+      <section class="st-card soft">
+        <div class="st-h">📋 Gemini API 키 받는 방법</div>
+        <ol>
+          <li><b>aistudio.google.com/apikey</b> 에 접속해요.</li>
+          <li>Google 계정으로 로그인하고 <b>Create API key</b>를 눌러요.</li>
+          <li>만들어진 키를 복사해 위 칸에 붙여넣고 <b>저장</b>을 눌러요.</li>
+        </ol>
+        <p class="st-note">🔒 키는 이 기기의 브라우저 저장소(<code>localStorage</code>)에만 저장돼요. 다른 곳으로 보내지 않으며, [연결 테스트]를 누를 때만 구글 Gemini 서버에 바로 확인 요청을 보내요.</p>
+      </section>
+
+      <section class="st-card soft">
+        <div class="st-h">🔌 연결 테스트 안내</div>
+        <p class="st-desc" style="margin:0;">저장한 키로 구글 Gemini 주소(<code>generativelanguage.googleapis.com</code>)에 접속해 모델 목록을 받아와요. 연결되면 <b>‘연결됐어요!’</b>와 모델 수가 표시되고, 키가 틀리면 실패 이유를 알려 줘요.</p>
+      </section>
+    </div>
+    <div class="hg-mfoot">
+      <button class="st-btn primary" type="button" data-hgclose="hgSettings">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 우리 집 보드게임: 규칙서 뷰어 모달 ============ -->
+<div class="hg-overlay" id="hgRulebook" role="dialog" aria-modal="true" aria-labelledby="rbTitle">
+  <div class="hg-modal rb-modal">
+    <div class="rb-header">
+      <span class="rb-head-ic" aria-hidden="true">📖</span>
+      <div class="rb-head-txt">
+        <h3 id="rbTitle">규칙서</h3>
+        <div class="rb-sub" id="rbSub"></div>
+      </div>
+      <button class="hg-x" id="rbClose" type="button" aria-label="규칙서 닫기">✕</button>
+    </div>
+    <div class="rb-searchbar">
+      <div class="rb-searchbox">
+        <span class="mag" aria-hidden="true">🔍</span>
+        <input id="rbSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="규칙서에서 단어 찾기 (예: 점수, 턴, 통행료, 터널)" aria-label="규칙서 키워드 검색">
+        <button class="rb-clearbtn" id="rbSearchClear" type="button" hidden>지우기</button>
+      </div>
+      <span class="rb-matchinfo" id="rbMatchInfo">전체 0쪽</span>
+      <div class="rb-matchnav">
+        <button type="button" id="rbPrevMatch" aria-label="이전 검색 결과" title="이전 검색 결과">▲</button>
+        <button type="button" id="rbNextMatch" aria-label="다음 검색 결과" title="다음 검색 결과">▼</button>
+      </div>
+    </div>
+    <div class="rb-body">
+      <nav class="rb-toc" id="rbToc" aria-label="규칙서 쪽 목록"></nav>
+      <div class="rb-page" id="rbPage" tabindex="0"></div>
+    </div>
+    <div class="rb-foot">
+      <button type="button" id="rbPrev">◀ 이전 쪽</button>
+      <span class="pgno" id="rbPageNo">1 / 1쪽</span>
+      <button type="button" id="rbNext">다음 쪽 ▶</button>
+      <button type="button" class="rb-done" id="rbClose2">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 우리 집 보드게임: 고민 확인 팝업 미리보기 ============ -->
+<div class="hg-overlay" id="hgCheck" role="dialog" aria-modal="true" aria-labelledby="checkTitle">
+  <div class="hg-modal check-modal">
+    <div class="hg-mhead">
+      <h3 id="checkTitle">💬 고민 확인</h3>
+      <button class="hg-x" type="button" data-hgclose="hgCheck" aria-label="닫기">✕</button>
+    </div>
+    <div class="check-body">
+      <div class="check-emoji" aria-hidden="true">🤔</div>
+      <h3>정말 3단계 정답을 볼까요?</h3>
+      <p>한 번 더 고민해 보면 스스로 풀 수 있을지도 몰라요.<br>힌트는 1단계 → 2단계 → 3단계 순서로 열려요.</p>
+      <span class="check-note">미리보기 · 실제 힌트는 다음 단계에서 열려요</span>
+    </div>
+    <div class="check-foot">
+      <button class="check-btn think" type="button" id="btnCheckThink">한 번 더 생각해 볼게요</button>
+      <button class="check-btn" type="button" id="btnCheckAnswer">3단계 정답 보기</button>
+    </div>
+  </div>
+</div>
+
+<div class="hg-toast" id="hgToast" role="status" aria-live="polite"></div>
+
 
 <script>
 (() => {
@@ -1641,6 +2112,559 @@
 
   boot();
 })();
+</script>
+<script src="rulebooks.js"></script>
+<script>
+/* =========================================================
+   우리 집 보드게임 — 홈 · 게임 화면 전환 · 설정 · 규칙서 뷰어
+   (기존 모두의 마블 계산기 스크립트는 위에서 그대로 동작)
+   ========================================================= */
+(() => {
+  "use strict";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  const IMG = (f) => "assets/games/" + f;
+
+  /* =========================================================
+     홈 화면 데이터 · 카드 만들기
+     ========================================================= */
+  const CALC = [
+    { key: "modoo", name: "모두의 마블", desc: "자산 계산기", img: "modoo.jpg", badge: ["pick", "사용 가능"] },
+    { key: "broomarble", name: "브루마블", desc: "패밀리 룰 계산기", img: "broomarble.jpg", soon: true, badge: ["soon", "준비 중"] },
+    { key: "cascadia", name: "캐스캐디아", desc: "AI 사진 점수 계산기", img: "cascadia.jpg", badge: ["ai", "AI"] },
+    { key: "ttr", name: "티켓 투 라이드 유럽", desc: "AI 사진 점수 계산기", img: "ttr_europe.jpg", badge: ["ai", "AI"] },
+    { key: "marble_circuit", name: "마블 서킷", desc: "단계별 힌트 · 64단계", img: "marble_circuit.jpg", badge: ["hint", "힌트"] },
+    { key: "ubongo", name: "우봉고 브레인", desc: "단계별 힌트 · 100단계", img: "ubongo.jpg", badge: ["hint", "힌트"] },
+  ];
+
+  const SHELF = [
+    { name: "카탄", img: "catan.jpg" },
+    { name: "카탄 주니어", img: "catan_jr.jpg" },
+    { name: "티켓 투 라이드 샌프란시스코", img: "ttr_sf.jpg" },
+    { name: "커피 러시 : 겨울", img: "coffee_winter.jpg" },
+    { name: "루미큐브 트위스트", img: "rummikub_twist.jpg" },
+    { name: "스카이 팀", img: "sky_team.jpg" },
+    { name: "러시아워", img: "rush_hour.jpg" },
+    { name: "라온", img: "raon.jpg" },
+    { name: "도블", img: "dobble.jpg" },
+    { name: "할리갈리 디럭스", img: "halligalli_dx.jpg" },
+    { name: "윷놀이", img: "yut.jpg" },
+    { name: "체스", img: "chess.jpg" },
+    { name: "우노 슈퍼 마리오", img: "uno_mario.jpg" },
+    { name: "구십구 포켓몬", img: "99pokemon.jpg" },
+    { name: "토끼잡기", img: "rabbit.jpg" },
+    { name: "매쓰 아일랜드", img: "math_island.jpg" },
+  ];
+
+  const calcGrid = $("#calcGrid");
+  CALC.forEach((g) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "card" + (g.soon ? " soon" : "");
+    el.dataset.game = g.key;
+    el.setAttribute("aria-label", g.name + " — " + g.desc);
+    el.innerHTML =
+      '<div class="cover">' +
+        (g.badge ? '<span class="badge ' + g.badge[0] + '">' + esc(g.badge[1]) + '</span>' : "") +
+        '<img src="' + IMG(g.img) + '" alt="' + esc(g.name) + ' 박스 이미지" draggable="false">' +
+      '</div>' +
+      '<div class="info">' +
+        '<div class="name">' + esc(g.name) + '</div>' +
+        '<div class="desc">' + esc(g.desc) + '</div>' +
+      '</div>';
+    calcGrid.appendChild(el);
+  });
+
+  const shelfGrid = $("#shelfGrid");
+  SHELF.forEach((g) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "shelf-card";
+    el.dataset.game = g.name;
+    el.setAttribute("aria-label", g.name);
+    el.innerHTML =
+      '<div class="cover"><img src="' + IMG(g.img) + '" alt="' + esc(g.name) + ' 박스 이미지" draggable="false"></div>' +
+      '<div class="name">' + esc(g.name) + '</div>';
+    // 보유 컬렉션 카드는 눌러도 아무 기능이 없어요.
+    shelfGrid.appendChild(el);
+  });
+
+  /* =========================================================
+     화면 전환
+     ========================================================= */
+  const VIEWS = ["viewHome", "viewModoo", "viewGame"];
+  let currentGame = null;
+
+  function showView(id) {
+    VIEWS.forEach((v) => { const el = document.getElementById(v); if (el) el.hidden = (v !== id); });
+    document.body.dataset.view = id;
+    if (id === "viewHome") {
+      $("#gameBar").innerHTML = "";
+      $("#gameBody").innerHTML = "";
+      currentGame = null;
+    }
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  calcGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-game]");
+    if (!btn) return;
+    const key = btn.dataset.game;
+    if (key === "modoo") { showView("viewModoo"); return; }
+    if (!GAMES[key]) return;
+    renderGame(key);
+    showView("viewGame");
+  });
+
+  /* =========================================================
+     게임 화면 (2단계 준비 중 / 힌트 준비 중 / 준비 중)
+     ========================================================= */
+  const GAMES = {
+    broomarble: {
+      name: "브루마블", sub: "패밀리 룰 계산기", cover: "broomarble.jpg", badge: ["soon", "준비 중"], kind: "soon",
+      kicker: "🚧 준비 중", title: "브루마블은 준비 중이에요",
+      lead: "패밀리 룰로 점수를 계산하는 브루마블 계산기를 만들고 있어요. 조금만 기다려 주세요!",
+    },
+    cascadia: {
+      name: "캐스캐디아", sub: "AI 사진 점수 계산기", cover: "cascadia.jpg", badge: ["ai", "AI"], kind: "ai", rulebook: "cascadia",
+      kicker: "🤖 2단계에서 열려요", title: "AI 사진 점수 계산기",
+      lead: "게임판을 사진으로 찍으면 AI가 서식지 타일과 동물 토큰을 읽고 점수를 계산해 주는 기능이에요. 규칙서는 지금 바로 펼쳐 볼 수 있어요.",
+      steps: [
+        ["게임판 사진 찍기", "게임이 끝난 내 생태계를 한 장으로"],
+        ["AI가 읽어요", "서식지 타일 · 동물 토큰 · 동물 점수 카드 인식"],
+        ["점수표로 계산", "동물 · 광역 지형 · 솔방울 점수를 정리"],
+      ],
+    },
+    ttr: {
+      name: "티켓 투 라이드 유럽", sub: "AI 사진 점수 계산기", cover: "ttr_europe.jpg", badge: ["ai", "AI"], kind: "ai", rulebook: "ttr",
+      kicker: "🤖 2단계에서 열려요", title: "AI 사진 점수 계산기",
+      lead: "게임판과 목적지 카드 · 기차역을 사진으로 찍으면 AI가 최종 점수를 정리해 주는 기능이에요. 규칙서는 지금 바로 펼쳐 볼 수 있어요.",
+      steps: [
+        ["게임판 사진 찍기", "연결한 노선과 기차역을 한 장으로"],
+        ["AI가 읽어요", "노선 점수 · 목적지 카드 · 가장 긴 노선 확인"],
+        ["최종 점수 계산", "목적지 보너스 · 감점과 미사용 기차역 점수 합산"],
+      ],
+    },
+    marble_circuit: {
+      name: "마블 서킷", sub: "단계별 힌트 · 64단계", cover: "marble_circuit.jpg", badge: ["hint", "힌트"], kind: "hint", stages: 64,
+    },
+    ubongo: {
+      name: "우봉고 브레인", sub: "단계별 힌트 · 100단계", cover: "ubongo.jpg", badge: ["hint", "힌트"], kind: "hint", stages: 100,
+    },
+  };
+
+  function renderGame(key) {
+    const bar = $("#gameBar"), body = $("#gameBody");
+    currentGame = key || null;
+    if (!key) { bar.innerHTML = ""; body.innerHTML = ""; return; }
+    const g = GAMES[key];
+    if (!g) return;
+    const icons = { hint: "💡", ai: "🤖", soon: "🚧" };
+    bar.innerHTML =
+      '<button class="gbtn home" type="button" data-go-home>← 홈</button>' +
+      '<div class="gtitle"><span aria-hidden="true">' + icons[g.kind] + '</span> ' + esc(g.name) +
+        ' <span class="gsub">' + esc(g.sub) + '</span><span class="gchip ' + g.badge[0] + '">' + esc(g.badge[1]) + '</span></div>' +
+      '<div class="gbar-right">' +
+        (g.rulebook ? '<button class="gbtn rule" type="button" data-open-rule="' + g.rulebook + '">📖 설명서</button>' : "") +
+      '</div>';
+
+    if (g.kind === "soon") {
+      body.innerHTML =
+        '<div class="coming-card">' +
+          '<div class="coming-cover gray"><img src="' + IMG(g.cover) + '" alt="' + esc(g.name) + ' 박스 이미지" draggable="false"><span class="coming-badge soon">준비 중</span></div>' +
+          '<div class="coming-info">' +
+            '<span class="coming-kicker soon">' + g.kicker + '</span>' +
+            '<h2>' + esc(g.title) + '</h2>' +
+            '<p class="coming-lead">' + esc(g.lead) + '</p>' +
+            '<div class="coming-actions"><button class="coming-btn" type="button" data-go-home>← 홈으로 돌아가기</button></div>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+    if (g.kind === "ai") {
+      const hasKey = !!getKey();
+      const steps = g.steps.map((s, i) => '<li><b>' + (i + 1) + '</b><div><strong>' + esc(s[0]) + '</strong><span>' + esc(s[1]) + '</span></div></li>').join("");
+      body.innerHTML =
+        '<div class="coming-card">' +
+          '<div class="coming-cover"><img src="' + IMG(g.cover) + '" alt="' + esc(g.name) + ' 박스 이미지" draggable="false"><span class="coming-badge ai">AI · 2단계 준비 중</span></div>' +
+          '<div class="coming-info">' +
+            '<span class="coming-kicker ai">' + g.kicker + '</span>' +
+            '<h2>' + esc(g.title) + '</h2>' +
+            '<p class="coming-lead">' + esc(g.lead) + '</p>' +
+            '<ol class="coming-steps">' + steps + '</ol>' +
+            '<div class="coming-key' + (hasKey ? " ok" : "") + '">' +
+              (hasKey ? "✅ Gemini API 키가 저장되어 있어요. 2단계가 열리면 바로 쓸 수 있어요." : "🔑 아직 Gemini API 키가 없어요. ⚙️ 설정에서 미리 넣어 둘 수 있어요.") +
+            '</div>' +
+            '<div class="coming-actions">' +
+              '<button class="coming-btn rule" type="button" data-open-rule="' + g.rulebook + '">📖 규칙서 펼쳐 보기</button>' +
+              '<button class="coming-btn" type="button" data-open-settings>⚙️ Gemini API 키 설정</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+    if (g.kind === "hint") {
+      body.innerHTML =
+        '<div class="coming-card">' +
+          '<div class="coming-cover"><img src="' + IMG(g.cover) + '" alt="' + esc(g.name) + ' 박스 이미지" draggable="false"><span class="coming-badge hint">힌트 · 준비 중</span></div>' +
+          '<div class="coming-info">' +
+            '<span class="coming-kicker hint">💡 단계별 힌트 3단계 · 준비 중</span>' +
+            '<h2>막힐 때 살짝 알려 줄게요</h2>' +
+            '<p class="coming-lead">' + esc(g.name) + ' ' + g.stages + '단계를 하나씩 풀어 볼 수 있게, 단계마다 힌트를 3단계로 준비하고 있어요.</p>' +
+            '<div class="hint-steps">' +
+              '<div class="hint-step s1"><span class="num">1</span><b>1단계 · 살짝 힌트</b><p>어디를 먼저 봐야 할지 방향만 알려 줘요.</p></div>' +
+              '<div class="hint-step s2"><span class="num">2</span><b>2단계 · 조금 더</b><p>다음 수나 모양을 한 가지 더 짚어 줘요.</p></div>' +
+              '<div class="hint-step s3"><span class="num">3</span><b>3단계 · 정답 보기</b><p>‘고민 확인 팝업’에서 한 번 더 생각해 볼 기회를 줘요.</p></div>' +
+            '</div>' +
+            '<div class="coming-actions">' +
+              '<button class="coming-btn hint" type="button" data-preview-check>💬 고민 확인 팝업 미리보기</button>' +
+              '<button class="coming-btn" type="button" data-go-home>← 홈으로</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+  }
+
+  /* =========================================================
+     공통 클릭 처리 (홈으로 · 설명서 · 설정 · 팝업 · 닫기)
+     ========================================================= */
+  document.addEventListener("click", (e) => {
+    const back = e.target.closest("[data-go-home]");
+    if (back) { showView("viewHome"); return; }
+    const rule = e.target.closest("[data-open-rule]");
+    if (rule) { openRulebook(rule.dataset.openRule); return; }
+    const st = e.target.closest("[data-open-settings]");
+    if (st) { openSettings(); return; }
+    const chk = e.target.closest("[data-preview-check]");
+    if (chk) { $("#hgCheck").classList.add("open"); return; }
+    const cl = e.target.closest("[data-hgclose]");
+    if (cl) { closeHg(cl.dataset.hgclose); return; }
+  });
+
+  function closeHg(id) { const el = document.getElementById(id); if (el) el.classList.remove("open"); }
+
+  ["hgSettings", "hgRulebook", "hgCheck"].forEach((id) => {
+    const el = document.getElementById(id);
+    el.addEventListener("click", (e) => { if (e.target === el) el.classList.remove("open"); });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    for (const id of ["hgCheck", "hgSettings", "hgRulebook"]) {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains("open")) { el.classList.remove("open"); break; }
+    }
+  });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = $("#hgToast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  /* =========================================================
+     설정 (Gemini API 키 · localStorage · 연결 테스트)
+     ========================================================= */
+  const SETTINGS_KEY = "woori-boardgame-settings-v1";
+  function readSettings() {
+    try { const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); return (v && typeof v === "object") ? v : {}; }
+    catch (e) { return {}; }
+  }
+  function writeSettings(obj) {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+  function getKey() { return String(readSettings().geminiKey || "").trim(); }
+  function maskKey(k) { return k.length <= 8 ? "••••••" : k.slice(0, 4) + "••••" + k.slice(-4); }
+
+  const settingsEl = $("#hgSettings");
+  const keyInput = $("#geminiKeyInput");
+  const keyStatus = $("#keyStatus");
+  const testResult = $("#testResult");
+
+  function refreshKeyStatus() {
+    const k = getKey();
+    if (k) {
+      keyStatus.textContent = "✅ 저장됨 · 이 기기(localStorage)에만 보관 중이에요. (" + maskKey(k) + ")";
+      keyStatus.classList.add("ok");
+    } else {
+      keyStatus.textContent = "아직 저장된 키가 없어요.";
+      keyStatus.classList.remove("ok");
+    }
+  }
+  function openSettings() {
+    const s = readSettings();
+    keyInput.value = s.geminiKey || "";
+    keyInput.type = "password";
+    $("#btnToggleKey").textContent = "보기";
+    testResult.hidden = true;
+    testResult.textContent = "";
+    testResult.className = "st-testresult";
+    refreshKeyStatus();
+    settingsEl.classList.add("open");
+  }
+  $("#btnSettings").addEventListener("click", openSettings);
+  $("#btnToggleKey").addEventListener("click", () => {
+    const show = keyInput.type === "password";
+    keyInput.type = show ? "text" : "password";
+    $("#btnToggleKey").textContent = show ? "숨기기" : "보기";
+  });
+  $("#btnSaveKey").addEventListener("click", () => {
+    const v = keyInput.value.trim();
+    const s = readSettings();
+    if (v) s.geminiKey = v; else delete s.geminiKey;
+    if (!writeSettings(s)) { keyStatus.textContent = "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요."; return; }
+    refreshKeyStatus();
+    if (currentGame && GAMES[currentGame] && GAMES[currentGame].kind === "ai") renderGame(currentGame);
+    showToast(v ? "Gemini API 키를 이 기기에 저장했어요." : "저장된 키를 지웠어요.");
+  });
+  $("#btnDeleteKey").addEventListener("click", () => {
+    keyInput.value = "";
+    const s = readSettings(); delete s.geminiKey; writeSettings(s);
+    refreshKeyStatus();
+    if (currentGame && GAMES[currentGame] && GAMES[currentGame].kind === "ai") renderGame(currentGame);
+    showToast("저장된 Gemini API 키를 삭제했어요.");
+  });
+
+  async function testConnection() {
+    const key = keyInput.value.trim() || getKey();
+    testResult.hidden = false;
+    if (!key) {
+      testResult.className = "st-testresult err";
+      testResult.textContent = "먼저 Gemini API 키를 입력하고 저장해 주세요.";
+      return;
+    }
+    testResult.className = "st-testresult wait";
+    testResult.textContent = "구글 Gemini 서버에 연결을 확인하고 있어요…";
+    const btn = $("#btnTestKey");
+    btn.disabled = true;
+    try {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key), { method: "GET" });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (res.ok) {
+        const n = (data && Array.isArray(data.models)) ? data.models.length : 0;
+        testResult.className = "st-testresult ok";
+        testResult.textContent = "✅ 연결됐어요! 사용할 수 있는 Gemini 모델 " + n + "개를 확인했어요.";
+      } else {
+        const msg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status);
+        testResult.className = "st-testresult err";
+        testResult.textContent = "❌ 연결하지 못했어요: " + msg;
+      }
+    } catch (e) {
+      testResult.className = "st-testresult err";
+      testResult.textContent = "❌ 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $("#btnTestKey").addEventListener("click", testConnection);
+
+  /* ---------- 고민 확인 팝업 미리보기 ---------- */
+  $("#btnCheckThink").addEventListener("click", () => closeHg("hgCheck"));
+  $("#btnCheckAnswer").addEventListener("click", () => {
+    closeHg("hgCheck");
+    showToast("정답 힌트는 다음 단계에서 열려요!");
+  });
+
+  /* =========================================================
+     규칙서 뷰어 + 키워드 검색
+     ========================================================= */
+  const rbEl = $("#hgRulebook");
+  const rbState = { book: null, page: 0, query: "", matches: [], cur: -1 };
+  const rbSearch = $("#rbSearch");
+  const rbPageEl = $("#rbPage");
+  const rbTocEl = $("#rbToc");
+  const rbInfo = $("#rbMatchInfo");
+
+  function normQuery(q) { return String(q || "").replace(/\s+/g, "").toLowerCase(); }
+
+  function findMatchesInText(text, qn) {
+    // 공백을 무시하고 대소문자 구분 없이 찾아, 원문 위치(시작~끝)로 돌려줘요.
+    const chars = [], map = [];
+    const lower = text.toLowerCase();
+    for (let i = 0; i < text.length; i++) {
+      if (/\s/.test(text[i])) continue;
+      chars.push(lower[i]);
+      map.push(i);
+    }
+    const norm = chars.join("");
+    const out = [];
+    if (!qn) return out;
+    let from = 0;
+    while (true) {
+      const idx = norm.indexOf(qn, from);
+      if (idx < 0) break;
+      out.push([map[idx], map[idx + qn.length - 1] + 1]);
+      from = idx + qn.length;
+    }
+    return out;
+  }
+
+  function openRulebook(id) {
+    const book = window.RULEBOOKS && window.RULEBOOKS[id];
+    if (!book) { showToast("규칙서를 불러오지 못했어요."); return; }
+    rbState.book = book; rbState.page = 0; rbState.query = ""; rbState.matches = []; rbState.cur = -1;
+    rbSearch.value = "";
+    $("#rbTitle").textContent = "📖 " + book.title;
+    $("#rbSub").textContent = book.sub || "";
+    buildToc();
+    renderRulePage();
+    rbPageEl.scrollTop = 0;
+    updateSearchInfo();
+    rbEl.classList.add("open");
+  }
+
+  function buildToc() {
+    const b = rbState.book;
+    rbTocEl.innerHTML = '<div class="toc-ttl">쪽 목록 · ' + b.pages.length + '쪽</div>' +
+      b.pages.map((p, i) => '<button type="button" data-rbpage="' + i + '"><span class="pn">' + p.n + '</span><span>' + esc(p.title || (p.n + "쪽")) + '</span></button>').join("");
+  }
+
+  rbTocEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rbpage]");
+    if (!btn) return;
+    rbState.page = Number(btn.dataset.rbpage);
+    renderRulePage();
+    rbPageEl.scrollTop = 0;
+  });
+
+  function computeMatches() {
+    const b = rbState.book; const qn = normQuery(rbState.query);
+    rbState.matches = [];
+    if (!b || !qn) return;
+    b.pages.forEach((pg, pi) => {
+      pg.paras.forEach((para, qi) => {
+        findMatchesInText(para, qn).forEach((r) => rbState.matches.push({ page: pi, para: qi, start: r[0], end: r[1] }));
+      });
+    });
+  }
+
+  function renderRulePage() {
+    const b = rbState.book; if (!b) return;
+    const pg = b.pages[rbState.page];
+    const qn = normQuery(rbState.query);
+    const curMatch = rbState.cur >= 0 ? rbState.matches[rbState.cur] : null;
+
+    rbPageEl.innerHTML = '<div class="rb-page-head"><span class="num">' + pg.n + '쪽</span><h4>' + esc(pg.title || "") + '</h4></div>';
+    const wrap = document.createElement("div");
+    wrap.className = "rb-paras";
+    let curMark = null;
+
+    pg.paras.forEach((para, qi) => {
+      const p = document.createElement("p");
+      p.className = "rb-p";
+      const ranges = qn ? findMatchesInText(para, qn) : [];
+      if (ranges.length) p.className = "rb-p hitp";
+      let pos = 0;
+      ranges.forEach((r) => {
+        if (r[0] > pos) p.appendChild(document.createTextNode(para.slice(pos, r[0])));
+        const mk = document.createElement("mark");
+        mk.className = "rb-hl";
+        mk.textContent = para.slice(r[0], r[1]);
+        if (curMatch && curMatch.page === rbState.page && curMatch.para === qi && curMatch.start === r[0]) {
+          mk.classList.add("cur");
+          curMark = mk;
+        }
+        p.appendChild(mk);
+        pos = r[1];
+      });
+      if (pos < para.length) p.appendChild(document.createTextNode(para.slice(pos)));
+      wrap.appendChild(p);
+    });
+    rbPageEl.appendChild(wrap);
+
+    $$("#rbToc [data-rbpage]").forEach((btn, i) => btn.classList.toggle("on", i === rbState.page));
+    $("#rbPageNo").textContent = (rbState.page + 1) + " / " + b.pages.length + "쪽";
+    $("#rbPrev").disabled = rbState.page === 0;
+    $("#rbNext").disabled = rbState.page === b.pages.length - 1;
+
+    if (curMark) {
+      requestAnimationFrame(() => {
+        const pr = rbPageEl.getBoundingClientRect();
+        const mr = curMark.getBoundingClientRect();
+        rbPageEl.scrollTop += (mr.top - pr.top) - (rbPageEl.clientHeight / 2) + (mr.height / 2);
+      });
+    }
+  }
+
+  function updateSearchInfo() {
+    const q = rbState.query.trim();
+    const clearBtn = $("#rbSearchClear");
+    clearBtn.hidden = !q;
+    rbInfo.classList.remove("hit", "miss");
+    if (!q) {
+      rbInfo.textContent = "전체 " + (rbState.book ? rbState.book.pages.length : 0) + "쪽";
+      $("#rbPrevMatch").disabled = true;
+      $("#rbNextMatch").disabled = true;
+      return;
+    }
+    if (!rbState.matches.length) {
+      rbInfo.textContent = "‘" + q + "’가 들어간 곳이 없어요";
+      rbInfo.classList.add("miss");
+      $("#rbPrevMatch").disabled = true;
+      $("#rbNextMatch").disabled = true;
+      return;
+    }
+    rbInfo.classList.add("hit");
+    const cur = rbState.matches[rbState.cur];
+    rbInfo.textContent = "🔎 " + (rbState.cur + 1) + " / " + rbState.matches.length + "곳 · " + (cur.page + 1) + "쪽";
+    $("#rbPrevMatch").disabled = false;
+    $("#rbNextMatch").disabled = false;
+  }
+
+  function applySearch() {
+    rbState.query = rbSearch.value;
+    computeMatches();
+    const qn = normQuery(rbState.query);
+    $$("#rbToc [data-rbpage]").forEach((btn, i) => {
+      btn.classList.toggle("has-hit", !!qn && rbState.matches.some((m) => m.page === i));
+    });
+    if (!qn) {
+      rbState.cur = -1;
+      renderRulePage();
+      updateSearchInfo();
+      return;
+    }
+    if (rbState.matches.length) {
+      rbState.cur = 0;
+      rbState.page = rbState.matches[0].page;
+    } else {
+      rbState.cur = -1;
+    }
+    renderRulePage();
+    updateSearchInfo();
+  }
+
+  function stepMatch(d) {
+    if (!rbState.matches.length) return;
+    const n = rbState.matches.length;
+    rbState.cur = (rbState.cur + d + n) % n;
+    const m = rbState.matches[rbState.cur];
+    if (m.page !== rbState.page) rbState.page = m.page;
+    renderRulePage();
+    updateSearchInfo();
+  }
+
+  rbSearch.addEventListener("input", applySearch);
+  rbSearch.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); stepMatch(e.shiftKey ? -1 : 1); }
+  });
+  $("#rbSearchClear").addEventListener("click", () => { rbSearch.value = ""; applySearch(); rbSearch.focus(); });
+  $("#rbPrevMatch").addEventListener("click", () => stepMatch(-1));
+  $("#rbNextMatch").addEventListener("click", () => stepMatch(1));
+  $("#rbPrev").addEventListener("click", () => { if (rbState.page > 0) { rbState.page--; renderRulePage(); rbPageEl.scrollTop = 0; } });
+  $("#rbNext").addEventListener("click", () => { if (rbState.book && rbState.page < rbState.book.pages.length - 1) { rbState.page++; renderRulePage(); rbPageEl.scrollTop = 0; } });
+  $("#rbClose").addEventListener("click", () => closeHg("hgRulebook"));
+  $("#rbClose2").addEventListener("click", () => closeHg("hgRulebook"));
+
+  /* ---------- 시작 ---------- */
+  showView("viewHome");
+})();
+
 </script>
 </body>
 </html>

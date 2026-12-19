@@ -1,0 +1,17 @@
+{
+  "name": "우리 집 보드게임",
+  "short_name": "우리 집 보드게임",
+  "description": "모두의 마블 자산 계산기와 우리 집 보드게임 계산기 · 힌트 · 규칙서",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#eaf5ff",
+  "theme_color": "#1b4fd8",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}
