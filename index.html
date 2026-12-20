@@ -634,6 +634,173 @@
   }
 
 </style>
+<style id="v2style">
+  /* =========================================================
+     2단계: iPad 실제 가용 높이(--app-h) 대응 · 신규 게임 화면 · 규칙서 원본 뷰어
+     ========================================================= */
+  :root{ --app-h:100dvh; }
+  html,body{ height:var(--app-h); }
+  body{ height:var(--app-h); }
+  .view{ height:100%; min-height:0; }
+
+  /* 모달은 --app-h 기준 */
+  .hg-overlay{ padding:10px; }
+  .overlay{ padding:10px; }
+  .hg-modal{ max-height:calc(var(--app-h) - 16px); }
+  .overlay .modal{ max-height:calc(var(--app-h) - 16px); }
+  .rb-modal{ height:calc(var(--app-h) - 16px); max-height:calc(var(--app-h) - 16px); width:min(1180px,100%); }
+
+  /* 규칙서: 검색 결과 목록 + 원본 이미지 영역 */
+  .rb-results{ display:none; flex:0 0 auto; max-height:108px; overflow-y:auto; padding:6px 10px; gap:4px; flex-direction:column; background:#fffdf5; border-bottom:2px solid #f0e2b8; }
+  .rb-results.show{ display:flex; }
+  .rb-results button{ display:flex; gap:8px; align-items:baseline; text-align:left; width:100%; padding:5px 8px; border-radius:8px; background:#fff; border:1.5px solid #f1e6c4; font-size:12px; font-weight:700; color:#4b3b14; line-height:1.35; }
+  .rb-results button .rpn{ flex:0 0 auto; font-weight:900; color:#fff; background:#c98d06; border-radius:6px; padding:1px 6px; font-size:11px; }
+  .rb-results button.on{ background:#fff3cf; border-color:#e0a10c; box-shadow:0 0 0 2px rgba(224,161,12,.25); }
+  .rb-results button mark{ background:#ffe680; color:inherit; border-radius:3px; padding:0 1px; font-weight:900; }
+  .rb-page{ padding:8px 12px 10px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .rb-page-head{ flex:0 0 auto; display:flex; align-items:center; gap:8px; margin-bottom:6px; padding-bottom:5px; }
+  .rb-zoombox{ margin-left:auto; display:flex; align-items:center; gap:4px; }
+  .rb-zoombox button{ width:30px; height:28px; border-radius:8px; border:2px solid #cfdff2; background:#fff; font-weight:900; color:var(--royal-dark); font-size:14px; }
+  .rb-zoombox button:disabled{ opacity:.35; }
+  .rb-zoombox .zpct{ font-size:11px; font-weight:900; color:#5d6f87; min-width:40px; text-align:center; font-variant-numeric:tabular-nums; }
+  .rb-zoombox .txttoggle{ width:auto; padding:0 9px; font-size:11.5px; }
+  .rb-imgwrap{ flex:1 1 auto; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; background:#eef3fa; border-radius:12px; border:2px solid #dfe9f5; display:flex; align-items:flex-start; justify-content:center; padding:6px; }
+  .rb-imgwrap.fit{ align-items:center; }
+  .rb-imgwrap.fit img{ max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+  .rb-imgwrap img{ display:block; flex:0 0 auto; max-width:none; border-radius:6px; box-shadow:0 2px 10px rgba(18,35,61,.18); background:#fff; }
+  .rb-imgwrap .rb-imgmsg{ margin:auto; font-size:13px; font-weight:800; color:#5d6f87; }
+  .rb-textview{ flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:2px; -webkit-overflow-scrolling:touch; }
+  .rb-zoom-note{ flex:0 0 auto; font-size:10.5px; font-weight:700; color:#8fa0b8; margin-top:4px; }
+
+  /* 게임 화면 공통(새 게임들) */
+  .game-body{ flex:1; min-height:0; display:flex; flex-direction:column; padding:2px; overflow:hidden; }
+  .game-body.center{ align-items:center; justify-content:center; }
+  .coming-wrap{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; width:100%; }
+  .gapp{ flex:1; min-height:0; display:flex; flex-direction:column; gap:7px; }
+  .gbar select.gsel{ height:32px; border-radius:9px; border:2px solid #cfdff2; background:#fff; font-weight:900; font-size:13px; padding:0 6px; color:var(--ink); max-width:150px; }
+  .gbar .navb{ height:32px; width:34px; border-radius:9px; border:2px solid #cfdff2; background:#fff; color:var(--royal-dark); font-weight:900; font-size:15px; box-shadow:0 2px 0 #c3d5ea; flex:0 0 auto; }
+  .gbar .navb:disabled{ opacity:.35; }
+  .gbar .lvlab{ font-size:11.5px; font-weight:900; color:var(--ink-soft); white-space:nowrap; }
+  .cntctl2{ display:flex; align-items:center; gap:3px; background:#f1f6fd; border:1.5px solid #dbe6f4; border-radius:10px; padding:2px 5px; }
+  .cntctl2 span{ font-size:10.5px; font-weight:900; color:var(--ink-soft); white-space:nowrap; }
+  .cntctl2 button{ width:26px; height:24px; border-radius:7px; font-size:12px; font-weight:900; background:#fff; color:#5b6f8a; border:1px solid #d5e2f2; }
+  .cntctl2 button.on{ background:var(--royal); color:#fff; border-color:var(--royal-dark); }
+  .gmini{ height:32px; padding:0 10px; border-radius:10px; font-weight:900; font-size:12.5px; white-space:nowrap; background:#fff; border:2px solid #cfdff2; color:var(--ink); box-shadow:0 2px 0 #c3d5ea; }
+  .gmini.rank{ background:linear-gradient(180deg,#ffd76a,#f5b21c); border-color:#e0a10c; box-shadow:0 2px 0 #c98d06; color:#3d2a00; }
+  .gmini:active{ transform:translateY(1px); box-shadow:none; }
+
+  /* 부루마불 계산기 */
+  .br-groups{ display:flex; flex-direction:column; gap:6px; }
+  .br-gblock{ border:1.5px solid #e3ecf8; border-radius:11px; padding:5px 6px 6px; background:#fbfdff; }
+  .br-ghead{ display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:900; color:#3f536d; margin-bottom:4px; }
+  .br-ghead .sw{ width:12px; height:12px; border-radius:4px; background:var(--gc); }
+  .br-ghead .gcost{ margin-left:auto; font-weight:800; color:#7f8fa6; font-size:10.5px; }
+  .br-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(124px,1fr)); gap:5px; }
+  .br-city .blds{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .br-city .cval{ font-size:9.5px; }
+  .br-city .nobuild{ font-size:9px; font-weight:900; color:#98a8bc; background:#f1f5fa; border-radius:6px; padding:2px 4px; text-align:center; }
+  .br-city .bld{ font-size:9.5px; height:24px; letter-spacing:-.4px; }
+
+  /* 점수 계산기(캐스캐디아·티켓 투 라이드) */
+  .sc-app{ flex:1; min-height:0; display:flex; flex-direction:column; gap:7px; }
+  .sc-strip{ display:grid; grid-template-columns:repeat(var(--n,3),minmax(0,1fr)); gap:7px; flex:0 0 auto; }
+  .sc-pcard{ display:flex; align-items:center; gap:6px; padding:5px 9px 5px 15px; border-radius:12px; background:#fff; border:2px solid #dbe6f4; box-shadow:0 2px 0 rgba(18,35,61,.07),0 4px 10px rgba(18,35,61,.07); cursor:pointer; min-width:0; position:relative; overflow:hidden; text-align:left; }
+  .sc-pcard::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:8px; background:var(--pc,#ccc); }
+  .sc-pcard.on{ border-color:var(--pc); box-shadow:0 0 0 3px rgba(30,136,229,.22), 0 4px 10px rgba(18,35,61,.10); }
+  .sc-pcard .pdot{ width:11px; height:11px; border-radius:50%; background:var(--pc); flex:0 0 auto; }
+  .sc-pcard input{ flex:1; min-width:0; border:none; background:transparent; font-weight:900; font-size:14px; padding:2px 0; }
+  .sc-pcard input:focus{ outline:none; border-bottom:2px dashed var(--pc); }
+  .sc-pcard .tot{ font-weight:900; font-size:15.5px; color:var(--royal-dark); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .sc-pcard .tot small{ font-size:10.5px; font-weight:800; color:var(--ink-soft); }
+  .sc-main{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:7px; }
+  .sc-panel{ background:#fff; border:2px solid #dbe6f4; border-radius:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .sc-body{ flex:1; min-height:0; overflow-y:auto; padding:8px 10px; display:flex; flex-direction:column; gap:8px; -webkit-overflow-scrolling:touch; }
+  .sc-sec{ border:1.5px solid #e3ecf8; border-radius:12px; padding:7px 9px; background:#fbfdff; }
+  .sc-sech{ display:flex; align-items:baseline; gap:6px; font-size:12.5px; font-weight:900; color:var(--ink); margin-bottom:4px; }
+  .sc-sech small{ margin-left:auto; font-size:10.5px; font-weight:700; color:#8fa0b8; }
+  .strow{ display:grid; grid-template-columns:70px 30px 52px 30px minmax(0,1fr); align-items:center; gap:5px; margin-top:4px; }
+  .strow .nm{ font-size:12.5px; font-weight:900; color:#31465f; white-space:nowrap; }
+  .strow .stp{ width:30px; height:28px; border-radius:8px; background:#fff; border:2px solid #dbe6f4; font-weight:900; font-size:15px; color:#33465f; }
+  .strow input{ width:100%; height:28px; text-align:center; border-radius:8px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:13.5px; font-variant-numeric:tabular-nums; }
+  .strow .pts{ font-size:12px; font-weight:900; color:var(--royal-dark); white-space:nowrap; }
+  .strow .bon{ font-size:10.5px; font-weight:800; color:#1c6b41; background:#eafaf1; border-radius:999px; padding:1px 7px; white-space:nowrap; justify-self:start; }
+  .strow .bon.zero{ color:#98a8bc; background:#f1f5fa; }
+  .cs-anigrid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+  .cs-acell{ display:flex; flex-direction:column; gap:3px; align-items:center; background:#fff; border:1.5px solid #e3ecf8; border-radius:10px; padding:5px 4px; }
+  .cs-acell .anm{ font-size:11.5px; font-weight:900; color:#31465f; white-space:nowrap; }
+  .cs-acell input{ width:100%; height:30px; text-align:center; border-radius:8px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:14px; }
+  .ttr-lens{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .ttr-len{ display:flex; align-items:center; gap:5px; background:#fff; border:1.5px solid #e3ecf8; border-radius:10px; padding:5px 6px; }
+  .ttr-len .ln{ font-size:11.5px; font-weight:900; color:#31465f; white-space:nowrap; }
+  .ttr-len input{ width:46px; height:28px; text-align:center; border-radius:8px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:13.5px; }
+  .ttr-len .lv{ margin-left:auto; font-size:11px; font-weight:900; color:var(--royal-dark); white-space:nowrap; }
+  .twoin{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .inbox{ display:flex; flex-direction:column; gap:4px; }
+  .inbox label{ font-size:11.5px; font-weight:900; color:#31465f; }
+  .inbox input{ height:34px; border-radius:9px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:15px; padding:0 8px; text-align:right; font-variant-numeric:tabular-nums; }
+  .chktog{ display:flex; align-items:center; gap:8px; padding:6px 9px; border-radius:10px; border:1.5px solid #e3ecf8; background:#fff; font-size:12.5px; font-weight:900; color:#31465f; cursor:pointer; }
+  .chktog input{ width:20px; height:20px; accent-color:var(--royal); }
+  .chktog.on{ background:#eef6ff; border-color:#b9d3f5; }
+  .photo-box{ flex:1; min-height:96px; border:2px dashed #c9daee; border-radius:12px; background:#f7faff; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
+  .photo-box img{ max-width:100%; max-height:100%; display:block; border-radius:8px; }
+  .photo-box .ph{ font-size:12.5px; font-weight:800; color:#8fa0b8; text-align:center; padding:10px; line-height:1.45; }
+  .photo-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+  .sc-btn{ height:36px; padding:0 12px; border-radius:10px; font-weight:900; font-size:12.5px; border:2px solid #cfdff2; background:#fff; color:var(--royal-dark); box-shadow:0 2px 0 #c3d5ea; white-space:nowrap; }
+  .sc-btn.primary{ background:linear-gradient(180deg,#2f6bf0,#1b4fd8); border-color:#1540b4; color:#fff; box-shadow:0 2px 0 #10328f; }
+  .sc-btn:active{ transform:translateY(1px); box-shadow:none; }
+  .sc-btn:disabled{ opacity:.5; }
+  .sc-status{ font-size:11.5px; font-weight:800; color:#5d6f87; background:#f6f9fe; border-radius:9px; padding:6px 9px; line-height:1.4; }
+  .sc-status.ok{ color:#1c6b41; background:#f0fbf4; }
+  .sc-status.err{ color:#9b2c2c; background:#fff3f3; }
+  .sumline{ display:flex; align-items:center; justify-content:space-between; padding:6px 9px; border-radius:10px; background:#eef6ff; border:2px solid #cfe0f5; font-weight:900; }
+  .sumline b{ font-size:12px; color:var(--ink-soft); }
+  .sumline span{ font-size:17px; color:var(--royal-dark); font-variant-numeric:tabular-nums; }
+
+  /* 힌트 게임 공통(마블 서킷 · 우봉고 브레인) */
+  .hint-app{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr); gap:8px; }
+  .hint-board-panel{ background:#fff; border:2px solid #dbe6f4; border-radius:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .hint-board-head{ display:flex; align-items:center; gap:8px; padding:6px 10px; border-bottom:2px solid #eef3fa; font-weight:900; font-size:13px; color:var(--ink); flex:0 0 auto; }
+  .hint-board-head .tipb{ margin-left:auto; font-size:11px; font-weight:800; color:#8fa0b8; }
+  .hint-board-body{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:6px; overflow:hidden; }
+  .hint-stage-panel{ background:#fff; border:2px solid #dbe6f4; border-radius:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .hint-stage-body{ padding:9px 11px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; min-height:0; flex:1; }
+  .stagebtn{ display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border-radius:12px; border:2px solid #e3ecf8; background:#f8fbff; text-align:left; }
+  .stagebtn .n{ width:24px; height:24px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:12px; flex:0 0 auto; }
+  .stagebtn.s1 .n{ background:#ffb020; } .stagebtn.s2 .n{ background:#ff7a2f; } .stagebtn.s3 .n{ background:#e0483d; }
+  .stagebtn b{ display:block; font-size:13px; font-weight:900; color:var(--ink); }
+  .stagebtn span{ font-size:11px; font-weight:700; color:var(--ink-soft); }
+  .stagebtn.on{ background:#fff6dc; border-color:#f0c24e; box-shadow:0 0 0 2px rgba(240,194,78,.25); }
+  .stagebtn.done .n{ background:#2e9e5b; }
+  .hint-msg{ font-size:12.5px; font-weight:800; color:#4b3b14; background:#fff8e1; border:1.5px solid #f0df9a; border-radius:11px; padding:8px 10px; line-height:1.45; min-height:44px; }
+  .hint-msg.ok{ color:#155e38; background:#eafaf1; border-color:#b8e5c8; }
+  .hint-msg.idle{ color:#5d6f87; background:#f6f9fe; border-color:#dbe6f4; }
+  .mc-svg{ width:100%; height:100%; display:block; }
+  .mc-legend{ display:flex; flex-wrap:wrap; gap:5px; font-size:11px; font-weight:800; color:#4c5f78; }
+  .mc-legend i{ display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:3px; vertical-align:-1px; }
+  .ub-app{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr); gap:8px; }
+  .ub-left{ display:flex; flex-direction:column; gap:7px; min-height:0; }
+  .ub-pieces{ background:#fff; border:2px solid #dbe6f4; border-radius:14px; box-shadow:var(--shadow); padding:5px 9px; display:flex; align-items:center; gap:9px; flex:0 0 auto; }
+  .ub-pieces .ptitle{ font-size:12px; font-weight:900; color:var(--ink); white-space:nowrap; line-height:1.2; }
+  .ub-pieces .ptitle small{ display:block; font-size:9.5px; font-weight:800; color:#8fa0b8; }
+  .ub-plist{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; flex:1; min-width:0; }
+  .ub-piece{ display:flex; flex-direction:column; align-items:center; gap:1px; padding:3px 5px 2px; border-radius:9px; border:1.5px solid #e3ecf8; background:#f8fbff; }
+  .ub-piece .pgrid{ display:grid; gap:1.5px; }
+  .ub-piece .pc{ width:10px; height:10px; border-radius:2.5px; background:var(--tc); }
+  .ub-piece .pc.e{ background:transparent; }
+  .ub-piece .pl{ font-size:9px; font-weight:900; color:#7b8ba3; }
+  .ub-piece.used{ border-color:#8bd9b5; background:#f0fbf4; }
+  .ub-piece.used .pl{ color:#1c6b41; }
+  .ub-boardwrap{ flex:1; min-height:0; background:#fff; border:2px solid #dbe6f4; border-radius:16px; box-shadow:var(--shadow); display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
+  .ub-grid{ display:grid; }
+  .ub-cell{ width:var(--cs); height:var(--cs); border-radius:4px; box-sizing:border-box; }
+  .ub-cell.empty{ background:transparent; }
+  .ub-cell.blocked{ background:repeating-linear-gradient(45deg,#40506b,#40506b 7px,#5d6f8a 7px,#5d6f8a 14px); border-radius:8px; }
+  .ub-cell.board{ background:#fff; border:1.5px solid #c5d4e6; }
+  .ub-cell.tile{ border:0; border-radius:0; }
+  .ub-cell.tile.h0{ box-shadow:0 0 0 3px #ffd76a inset; }
+  .ub-num{ font-size:11px; font-weight:900; fill:#fff; }
+</style>
+
 </head>
 <body>
 <section id="viewHome" class="view hg" aria-label="우리 집 보드게임 홈">
@@ -742,7 +909,7 @@
       <div class="pbody" id="landBody"></div>
       <div class="landfoot" id="landFoot"></div>
       <div class="notebar" id="priceNote" hidden>
-        가격표는 기본값이에요. 우리 카드와 다르면 <b>⚙️ 가격표</b>에서 고칠 수 있어요.
+        가격표는 <b>실제 도시증서 카드</b> 기준으로 넣었어요. 우리 카드와 다르면 <b>⚙️ 가격표</b>에서 고칠 수 있어요.
         <button id="noteClose" aria-label="안내 닫기">확인</button>
       </div>
     </section>
@@ -920,7 +1087,7 @@
     <div class="rb-searchbar">
       <div class="rb-searchbox">
         <span class="mag" aria-hidden="true">🔍</span>
-        <input id="rbSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="규칙서에서 단어 찾기 (예: 점수, 턴, 통행료, 터널)" aria-label="규칙서 키워드 검색">
+        <input id="rbSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="규칙서에서 단어 찾기 (예: 점수, 턴, 통행료, 터널, 부루마불)" aria-label="규칙서 키워드 검색">
         <button class="rb-clearbtn" id="rbSearchClear" type="button" hidden>지우기</button>
       </div>
       <span class="rb-matchinfo" id="rbMatchInfo">전체 0쪽</span>
@@ -929,6 +1096,7 @@
         <button type="button" id="rbNextMatch" aria-label="다음 검색 결과" title="다음 검색 결과">▼</button>
       </div>
     </div>
+    <div class="rb-results" id="rbResults" aria-label="검색 결과 목록"></div>
     <div class="rb-body">
       <nav class="rb-toc" id="rbToc" aria-label="규칙서 쪽 목록"></nav>
       <div class="rb-page" id="rbPage" tabindex="0"></div>
@@ -975,46 +1143,46 @@
   const COLORS = ["#E53935", "#1E88E5", "#FBC02D", "#43A047"];
   const COLOR_NAMES = ["빨강", "파랑", "노랑", "초록"];
 
-  // 보드 색상 그룹 (가격 오름차순). 만 마블 단위.
+  // 보드 색상 그룹 (실제 도시증서 18곳 + 관광지 5곳 = 23장, 만 마블 단위 · 건설비용 기준)
+  // [땅, 빌라, 빌딩, 호텔, 랜드마크]
   const GROUPS = [
     { id:"g1", name:"노랑", color:"#F4C430", cities:[
-      { id:"bangkok", name:"방콕", flag:"🇹🇭", p:[4,2,8,12,16] },
-      { id:"beijing", name:"베이징", flag:"🇨🇳", p:[4,2,8,12,16] }
+      { id:"bangkok", name:"방콕", flag:"🇹🇭", p:[2,1,4,6,6] },
+      { id:"beijing", name:"베이징", flag:"🇨🇳", p:[3,1,4,6,6] }
     ]},
     { id:"g2", name:"주황", color:"#F58A33", cities:[
-      { id:"taipei", name:"타이베이", flag:"🇹🇼", p:[6,4,12,20,28] },
-      { id:"dubai",  name:"두바이",  flag:"🇦🇪", p:[6,4,12,20,28] }
+      { id:"taipei", name:"타이베이", flag:"🇹🇼", p:[4,2,6,10,10] },
+      { id:"dubai",  name:"두바이",  flag:"🇦🇪", p:[4,2,6,10,10] }
     ]},
     { id:"g3", name:"빨강", color:"#E05C5C", cities:[
-      { id:"cairo", name:"카이로", flag:"🇪🇬", p:[8,4,14,24,32] },
-      { id:"tokyo", name:"도쿄", flag:"🇯🇵", p:[10,6,16,26,36] }
+      { id:"cairo", name:"카이로", flag:"🇪🇬", p:[6,2,6,10,10] },
+      { id:"tokyo", name:"도쿄", flag:"🇯🇵", p:[8,4,8,16,16] },
+      { id:"sydney", name:"시드니", flag:"🇦🇺", p:[8,4,8,16,16] }
     ]},
     { id:"g4", name:"분홍", color:"#E86BA6", cities:[
-      { id:"sydney", name:"시드니", flag:"🇦🇺", p:[12,6,18,30,42] },
-      { id:"quebec", name:"퀘벡", flag:"🇨🇦", p:[12,6,18,30,42] }
+      { id:"quebec", name:"퀘벡", flag:"🇨🇦", p:[10,4,12,20,20] },
+      { id:"saopaulo", name:"상파울루", flag:"🇧🇷", p:[10,4,12,20,20] }
     ]},
     { id:"g5", name:"보라", color:"#8E6BD6", cities:[
-      { id:"saopaulo", name:"상파울루", flag:"🇧🇷", p:[14,8,20,32,46] },
-      { id:"prague", name:"프라하", flag:"🇨🇿", p:[14,8,20,32,46] }
+      { id:"prague", name:"프라하", flag:"🇨🇿", p:[12,4,14,24,24] },
+      { id:"berlin", name:"베를린", flag:"🇩🇪", p:[12,4,14,24,24] }
     ]},
     { id:"g6", name:"하늘", color:"#3FB6E8", cities:[
-      { id:"berlin", name:"베를린", flag:"🇩🇪", p:[16,8,22,34,50] },
-      { id:"moscow", name:"모스크바", flag:"🇷🇺", p:[16,8,22,34,50] }
+      { id:"moscow", name:"모스크바", flag:"🇷🇺", p:[14,6,18,30,30] },
+      { id:"geneva", name:"제네바", flag:"🇨🇭", p:[14,6,18,30,30] },
+      { id:"rome", name:"로마", flag:"🇮🇹", p:[14,6,18,30,30] }
     ]},
     { id:"g7", name:"초록", color:"#3FAE6E", cities:[
-      { id:"geneva", name:"제네바", flag:"🇨🇭", p:[18,10,24,38,56] },
-      { id:"rome", name:"로마", flag:"🇮🇹", p:[18,10,24,38,56] }
+      { id:"london", name:"런던", flag:"🇬🇧", p:[16,8,22,36,36] },
+      { id:"paris", name:"파리", flag:"🇫🇷", p:[18,8,22,36,36] }
     ]},
     { id:"g8", name:"파랑", color:"#3B7DE0", cities:[
-      { id:"paris", name:"파리", flag:"🇫🇷", p:[18,8,22,36,52] },
-      { id:"london", name:"런던", flag:"🇬🇧", p:[20,10,24,38,60] }
-    ]},
-    { id:"g9", name:"남색", color:"#2C3E80", cities:[
-      { id:"newyork", name:"뉴욕", flag:"🇺🇸", p:[20,10,26,42,64] },
+      { id:"newyork", name:"뉴욕", flag:"🇺🇸", p:[20,8,24,40,40] },
       { id:"seoul", name:"서울", flag:"🇰🇷", p:[22,8,24,40,40] }
     ]}
   ];
 
+  // 관광지 5곳 — 건설비용 10만 마블 (파라솔·방갈로는 통행료용이라 건설비용은 10만으로 계산)
   const TOURISTS = [
     { id:"dokdo", name:"독도", flag:"🇰🇷", kind:"섬" },
     { id:"bali",  name:"발리", flag:"🇮🇩", kind:"해변" },
@@ -1037,6 +1205,8 @@
   const PRICE_KEYS = ["land","villa","building","hotel","landmark"];
   const PRICE_LABELS = { land:"땅", villa:"빌라", building:"빌딩", hotel:"호텔", landmark:"랜드마크" };
   const STORAGE_KEY = "modooMarble.v1";
+  // 실제 도시증서(사진) 기준 가격표 버전 — 이전 추정 가격표는 불러올 때 새 기본값으로 바꾼다.
+  const PRICE_VERSION = 2;
 
   const defaultPrices = () => {
     const o = {};
@@ -1082,6 +1252,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         count: state.count, active: state.active, players: state.players,
         cities: state.cities, cash: state.cash, prices: state.prices,
+        priceVer: PRICE_VERSION,
         priceNoteSeen: state.priceNoteSeen, timer: state.timer
       }));
     } catch (e) { /* storage may be blocked; app still works */ }
@@ -1115,8 +1286,10 @@
         if (c.mode !== "manual") c.mode = "bills";
       });
       const dp = defaultPrices();
+      // v2: 실제 도시증서 사진 기준 가격표로 교체 — 예전 저장 가격표(v1 추정치)는 버린다
+      const savedPrices = (Number(d.priceVer) === PRICE_VERSION) ? (d.prices || {}) : {};
       Object.keys(dp).forEach(id => {
-        const saved = (d.prices && d.prices[id]) || null;
+        const saved = savedPrices[id] || null;
         state.prices[id] = saved ? Object.assign({}, dp[id], saved) : dp[id];
       });
       state.prices = Object.assign(dp, state.prices);
@@ -2114,6 +2287,8 @@
 })();
 </script>
 <script src="rulebooks.js"></script>
+<script src="marble-data.js"></script>
+<script src="ubongo-data.js"></script>
 <script>
 /* =========================================================
    우리 집 보드게임 — 홈 · 게임 화면 전환 · 설정 · 규칙서 뷰어
@@ -2130,12 +2305,12 @@
      홈 화면 데이터 · 카드 만들기
      ========================================================= */
   const CALC = [
-    { key: "modoo", name: "모두의 마블", desc: "자산 계산기", img: "modoo.jpg", badge: ["pick", "사용 가능"] },
-    { key: "broomarble", name: "브루마블", desc: "패밀리 룰 계산기", img: "broomarble.jpg", soon: true, badge: ["soon", "준비 중"] },
-    { key: "cascadia", name: "캐스캐디아", desc: "AI 사진 점수 계산기", img: "cascadia.jpg", badge: ["ai", "AI"] },
-    { key: "ttr", name: "티켓 투 라이드 유럽", desc: "AI 사진 점수 계산기", img: "ttr_europe.jpg", badge: ["ai", "AI"] },
-    { key: "marble_circuit", name: "마블 서킷", desc: "단계별 힌트 · 64단계", img: "marble_circuit.jpg", badge: ["hint", "힌트"] },
-    { key: "ubongo", name: "우봉고 브레인", desc: "단계별 힌트 · 100단계", img: "ubongo.jpg", badge: ["hint", "힌트"] },
+    { key: "modoo", name: "모두의 마블", desc: "자산 계산기", img: "modoo.jpg", badge: ["ok", "계산 가능"] },
+    { key: "broomarble", name: "부루마불", desc: "자산 계산기", img: "broomarble.jpg", badge: ["ok", "계산 가능"] },
+    { key: "cascadia", name: "캐스캐디아", desc: "AI 사진 점수 계산기", img: "cascadia.jpg", badge: ["ai", "AI 사진 점수"] },
+    { key: "ttr", name: "티켓 투 라이드 유럽", desc: "AI 사진 점수 계산기", img: "ttr_europe.jpg", badge: ["ai", "AI 사진 점수"] },
+    { key: "marble_circuit", name: "마블 서킷", desc: "단계별 힌트 · 64단계", img: "marble_circuit.jpg", badge: ["hint", "힌트 64단계"] },
+    { key: "ubongo", name: "우봉고 브레인", desc: "단계별 힌트 · 200단계", img: "ubongo.jpg", badge: ["hint", "힌트 200단계"] },
   ];
 
   const SHELF = [
@@ -2200,8 +2375,10 @@
     VIEWS.forEach((v) => { const el = document.getElementById(v); if (el) el.hidden = (v !== id); });
     document.body.dataset.view = id;
     if (id === "viewHome") {
+      if (window.GAME_CLEANUP) { try { window.GAME_CLEANUP(); } catch (e) {} }
       $("#gameBar").innerHTML = "";
       $("#gameBody").innerHTML = "";
+      $("#gameBody").classList.remove("center");
       currentGame = null;
     }
     try { window.scrollTo(0, 0); } catch (e) {}
@@ -2222,9 +2399,7 @@
      ========================================================= */
   const GAMES = {
     broomarble: {
-      name: "브루마블", sub: "패밀리 룰 계산기", cover: "broomarble.jpg", badge: ["soon", "준비 중"], kind: "soon",
-      kicker: "🚧 준비 중", title: "브루마블은 준비 중이에요",
-      lead: "패밀리 룰로 점수를 계산하는 브루마블 계산기를 만들고 있어요. 조금만 기다려 주세요!",
+      name: "부루마불", sub: "자산 계산기", cover: "broomarble.jpg", badge: ["ok", "계산 가능"], kind: "calc", rulebook: "broomarble",
     },
     cascadia: {
       name: "캐스캐디아", sub: "AI 사진 점수 계산기", cover: "cascadia.jpg", badge: ["ai", "AI"], kind: "ai", rulebook: "cascadia",
@@ -2250,17 +2425,18 @@
       name: "마블 서킷", sub: "단계별 힌트 · 64단계", cover: "marble_circuit.jpg", badge: ["hint", "힌트"], kind: "hint", stages: 64,
     },
     ubongo: {
-      name: "우봉고 브레인", sub: "단계별 힌트 · 100단계", cover: "ubongo.jpg", badge: ["hint", "힌트"], kind: "hint", stages: 100,
+      name: "우봉고 브레인", sub: "단계별 힌트 · 200단계", cover: "ubongo.jpg", badge: ["hint", "힌트"], kind: "hint", stages: 200,
     },
   };
 
   function renderGame(key) {
     const bar = $("#gameBar"), body = $("#gameBody");
     currentGame = key || null;
+    body.classList.remove("center");
     if (!key) { bar.innerHTML = ""; body.innerHTML = ""; return; }
     const g = GAMES[key];
     if (!g) return;
-    const icons = { hint: "💡", ai: "🤖", soon: "🚧" };
+    const icons = { hint: "💡", ai: "🤖", soon: "🚧", calc: "🧮", pick: "🧮" };
     bar.innerHTML =
       '<button class="gbtn home" type="button" data-go-home>← 홈</button>' +
       '<div class="gtitle"><span aria-hidden="true">' + icons[g.kind] + '</span> ' + esc(g.name) +
@@ -2269,6 +2445,10 @@
         (g.rulebook ? '<button class="gbtn rule" type="button" data-open-rule="' + g.rulebook + '">📖 설명서</button>' : "") +
       '</div>';
 
+    // 2단계 게임 화면들 (games2.js에서 등록)
+    if (window.GAMES_IMPL && window.GAMES_IMPL[key]) { window.GAMES_IMPL[key](bar, body, g); return; }
+
+    body.classList.add("center");
     if (g.kind === "soon") {
       body.innerHTML =
         '<div class="coming-card">' +
@@ -2471,23 +2651,31 @@
   });
 
   /* =========================================================
-     규칙서 뷰어 + 키워드 검색
+     규칙서 뷰어 — PDF 원본 페이지 이미지 + 키워드 검색 결과 목록
      ========================================================= */
   const rbEl = $("#hgRulebook");
-  const rbState = { book: null, page: 0, query: "", matches: [], cur: -1 };
+  const rbState = { book: null, page: 0, query: "", matches: [], cur: -1, zoom: 1, textMode: false };
   const rbSearch = $("#rbSearch");
   const rbPageEl = $("#rbPage");
   const rbTocEl = $("#rbToc");
   const rbInfo = $("#rbMatchInfo");
+  const rbResultsEl = $("#rbResults");
 
-  function normQuery(q) { return String(q || "").replace(/\s+/g, "").toLowerCase(); }
+  function normQuery(q) {
+    // 공백 무시 + 대소문자 무시 + '부루마블/브루마블/블루마블' 같은 표기는 '부루마불'로 맞춰 찾아요.
+    return canonSyn(String(q || "")).replace(/\s+/g, "").toLowerCase();
+  }
+  function canonSyn(s) {
+    return String(s || "").replace(/부루마[블불]|브루마블|블루마블/g, "부루마불");
+  }
 
   function findMatchesInText(text, qn) {
-    // 공백을 무시하고 대소문자 구분 없이 찾아, 원문 위치(시작~끝)로 돌려줘요.
+    // 텍스트와 검색어를 같은 규칙(공백 무시·소문자·동의어)으로 맞춰 원문 위치(시작~끝)를 돌려줘요.
+    const src = canonSyn(text);
     const chars = [], map = [];
-    const lower = text.toLowerCase();
-    for (let i = 0; i < text.length; i++) {
-      if (/\s/.test(text[i])) continue;
+    const lower = src.toLowerCase();
+    for (let i = 0; i < src.length; i++) {
+      if (/\s/.test(src[i])) continue;
       chars.push(lower[i]);
       map.push(i);
     }
@@ -2504,17 +2692,22 @@
     return out;
   }
 
+  function pageImgUrl(book, pg) {
+    return (book.imgBase || "") + "page-" + String(pg.n).padStart(2, "0") + ".webp";
+  }
+
   function openRulebook(id) {
     const book = window.RULEBOOKS && window.RULEBOOKS[id];
     if (!book) { showToast("규칙서를 불러오지 못했어요."); return; }
     rbState.book = book; rbState.page = 0; rbState.query = ""; rbState.matches = []; rbState.cur = -1;
+    rbState.zoom = 1; rbState.textMode = !book.imgBase;
     rbSearch.value = "";
     $("#rbTitle").textContent = "📖 " + book.title;
     $("#rbSub").textContent = book.sub || "";
     buildToc();
     renderRulePage();
-    rbPageEl.scrollTop = 0;
     updateSearchInfo();
+    renderResults();
     rbEl.classList.add("open");
   }
 
@@ -2529,7 +2722,6 @@
     if (!btn) return;
     rbState.page = Number(btn.dataset.rbpage);
     renderRulePage();
-    rbPageEl.scrollTop = 0;
   });
 
   function computeMatches() {
@@ -2537,59 +2729,113 @@
     rbState.matches = [];
     if (!b || !qn) return;
     b.pages.forEach((pg, pi) => {
-      pg.paras.forEach((para, qi) => {
+      (pg.paras || []).forEach((para, qi) => {
         findMatchesInText(para, qn).forEach((r) => rbState.matches.push({ page: pi, para: qi, start: r[0], end: r[1] }));
       });
     });
+  }
+
+  function setRbZoom(z) {
+    rbState.zoom = Math.max(1, Math.min(3, Math.round(z * 2) / 2));
+    renderRulePage();
   }
 
   function renderRulePage() {
     const b = rbState.book; if (!b) return;
     const pg = b.pages[rbState.page];
     const qn = normQuery(rbState.query);
-    const curMatch = rbState.cur >= 0 ? rbState.matches[rbState.cur] : null;
 
-    rbPageEl.innerHTML = '<div class="rb-page-head"><span class="num">' + pg.n + '쪽</span><h4>' + esc(pg.title || "") + '</h4></div>';
-    const wrap = document.createElement("div");
-    wrap.className = "rb-paras";
-    let curMark = null;
+    const head = '<div class="rb-page-head"><span class="num">' + pg.n + '쪽</span><h4>' + esc(pg.title || "") + '</h4>' +
+      '<div class="rb-zoombox">' +
+        (rbState.textMode ? '' :
+          '<button type="button" id="rbZoomOut" aria-label="축소" title="축소"' + (rbState.zoom <= 1 ? " disabled" : "") + '>−</button>' +
+          '<span class="zpct" id="rbZoomPct">' + (rbState.zoom <= 1 ? "맞춤" : Math.round(rbState.zoom * 100) + "%") + '</span>' +
+          '<button type="button" id="rbZoomIn" aria-label="확대" title="확대"' + (rbState.zoom >= 3 ? " disabled" : "") + '>+</button>') +
+        '<button type="button" class="txttoggle" id="rbTxtToggle">' + (rbState.textMode ? "🖼️ 원본 보기" : "📝 텍스트로 보기") + '</button>' +
+      '</div></div>';
 
-    pg.paras.forEach((para, qi) => {
-      const p = document.createElement("p");
-      p.className = "rb-p";
-      const ranges = qn ? findMatchesInText(para, qn) : [];
-      if (ranges.length) p.className = "rb-p hitp";
-      let pos = 0;
-      ranges.forEach((r) => {
-        if (r[0] > pos) p.appendChild(document.createTextNode(para.slice(pos, r[0])));
-        const mk = document.createElement("mark");
-        mk.className = "rb-hl";
-        mk.textContent = para.slice(r[0], r[1]);
-        if (curMatch && curMatch.page === rbState.page && curMatch.para === qi && curMatch.start === r[0]) {
-          mk.classList.add("cur");
-          curMark = mk;
-        }
-        p.appendChild(mk);
-        pos = r[1];
-      });
-      if (pos < para.length) p.appendChild(document.createTextNode(para.slice(pos)));
-      wrap.appendChild(p);
-    });
-    rbPageEl.appendChild(wrap);
+    let bodyHtml;
+    if (rbState.textMode) {
+      bodyHtml = '<div class="rb-textview" id="rbTextView"></div>';
+    } else {
+      bodyHtml = '<div class="rb-imgwrap' + (rbState.zoom <= 1 ? " fit" : "") + '" id="rbImgWrap"><img id="rbImg" alt="' + esc((b.short || b.title) + " " + pg.n + "쪽 원본 페이지") + '" src="' + pageImgUrl(b, pg) + '"></div>' +
+        '<div class="rb-zoom-note">📄 이 쪽 원본 이미지는 지금 열었을 때만 불러와요. <b>−</b>/<b>+</b> 버튼이나 두 손가락으로 확대할 수 있어요.</div>';
+    }
+    rbPageEl.innerHTML = head + bodyHtml;
+
+    if (rbState.textMode) {
+      const view = $("#rbTextView");
+      if (!pg.paras || !pg.paras.length) {
+        view.innerHTML = '<div class="rb-empty">이 쪽(' + pg.n + '쪽)은 그림·만화 쪽이라 텍스트로는 담지 않았어요.<br>위의 <b>🖼️ 원본 보기</b>로 원본 페이지를 볼 수 있어요.</div>';
+      } else {
+        const wrap = document.createElement("div");
+        wrap.className = "rb-paras";
+        pg.paras.forEach((para) => {
+          const p = document.createElement("p");
+          p.className = "rb-p";
+          const ranges = qn ? findMatchesInText(para, qn) : [];
+          if (ranges.length) p.className = "rb-p hitp";
+          let pos = 0;
+          ranges.forEach((r) => {
+            if (r[0] > pos) p.appendChild(document.createTextNode(para.slice(pos, r[0])));
+            const mk = document.createElement("mark");
+            mk.className = "rb-hl";
+            mk.textContent = para.slice(r[0], r[1]);
+            p.appendChild(mk);
+            pos = r[1];
+          });
+          if (pos < para.length) p.appendChild(document.createTextNode(para.slice(pos)));
+          wrap.appendChild(p);
+        });
+        view.appendChild(wrap);
+      }
+    } else if (rbState.zoom > 1) {
+      const im = $("#rbImg");
+      if (im) { im.style.width = Math.round(rbState.zoom * 100) + "%"; im.style.maxWidth = "none"; im.style.height = "auto"; }
+    }
 
     $$("#rbToc [data-rbpage]").forEach((btn, i) => btn.classList.toggle("on", i === rbState.page));
     $("#rbPageNo").textContent = (rbState.page + 1) + " / " + b.pages.length + "쪽";
     $("#rbPrev").disabled = rbState.page === 0;
     $("#rbNext").disabled = rbState.page === b.pages.length - 1;
-
-    if (curMark) {
-      requestAnimationFrame(() => {
-        const pr = rbPageEl.getBoundingClientRect();
-        const mr = curMark.getBoundingClientRect();
-        rbPageEl.scrollTop += (mr.top - pr.top) - (rbPageEl.clientHeight / 2) + (mr.height / 2);
-      });
-    }
   }
+
+  rbPageEl.addEventListener("click", (e) => {
+    if (e.target.closest("#rbZoomIn")) { setRbZoom(rbState.zoom + 0.5); return; }
+    if (e.target.closest("#rbZoomOut")) { setRbZoom(rbState.zoom - 0.5); return; }
+    if (e.target.closest("#rbTxtToggle")) { rbState.textMode = !rbState.textMode; renderRulePage(); return; }
+  });
+
+  function renderResults() {
+    const q = rbState.query.trim();
+    if (!q || !rbState.matches.length) {
+      rbResultsEl.classList.remove("show");
+      rbResultsEl.innerHTML = "";
+      return;
+    }
+    rbResultsEl.classList.add("show");
+    const b = rbState.book;
+    let html = "";
+    rbState.matches.forEach((m, idx) => {
+      const pg = b.pages[m.page];
+      const para = (pg.paras && pg.paras[m.para]) || "";
+      const s = Math.max(0, m.start - 16), e = Math.min(para.length, m.end + 22);
+      const pre = (s > 0 ? "…" : "") + esc(para.slice(s, m.start));
+      const hit = esc(para.slice(m.start, m.end));
+      const post = esc(para.slice(m.end, e)) + (e < para.length ? "…" : "");
+      html += '<button type="button" data-rmatch="' + idx + '"' + (idx === rbState.cur ? ' class="on"' : "") + '>' +
+        '<span class="rpn">' + pg.n + '쪽</span><span class="rctx">' + pre + '<mark>' + hit + '</mark>' + post + '</span></button>';
+    });
+    rbResultsEl.innerHTML = html;
+    const curEl = rbResultsEl.querySelector("button.on");
+    if (curEl && curEl.scrollIntoView) { try { curEl.scrollIntoView({ block: "nearest" }); } catch (err) {} }
+  }
+
+  rbResultsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rmatch]");
+    if (!btn) return;
+    goMatch(Number(btn.dataset.rmatch));
+  });
 
   function updateSearchInfo() {
     const q = rbState.query.trim();
@@ -2616,6 +2862,17 @@
     $("#rbNextMatch").disabled = false;
   }
 
+  function goMatch(idx) {
+    if (!rbState.matches.length) return;
+    const n = rbState.matches.length;
+    rbState.cur = ((idx % n) + n) % n;
+    const m = rbState.matches[rbState.cur];
+    if (m.page !== rbState.page) { rbState.page = m.page; rbState.zoom = 1; }
+    renderRulePage();
+    updateSearchInfo();
+    renderResults();
+  }
+
   function applySearch() {
     rbState.query = rbSearch.value;
     computeMatches();
@@ -2627,26 +2884,24 @@
       rbState.cur = -1;
       renderRulePage();
       updateSearchInfo();
+      renderResults();
       return;
     }
     if (rbState.matches.length) {
       rbState.cur = 0;
       rbState.page = rbState.matches[0].page;
+      rbState.zoom = 1;
     } else {
       rbState.cur = -1;
     }
     renderRulePage();
     updateSearchInfo();
+    renderResults();
   }
 
   function stepMatch(d) {
     if (!rbState.matches.length) return;
-    const n = rbState.matches.length;
-    rbState.cur = (rbState.cur + d + n) % n;
-    const m = rbState.matches[rbState.cur];
-    if (m.page !== rbState.page) rbState.page = m.page;
-    renderRulePage();
-    updateSearchInfo();
+    goMatch(rbState.cur + d);
   }
 
   rbSearch.addEventListener("input", applySearch);
@@ -2656,15 +2911,49 @@
   $("#rbSearchClear").addEventListener("click", () => { rbSearch.value = ""; applySearch(); rbSearch.focus(); });
   $("#rbPrevMatch").addEventListener("click", () => stepMatch(-1));
   $("#rbNextMatch").addEventListener("click", () => stepMatch(1));
-  $("#rbPrev").addEventListener("click", () => { if (rbState.page > 0) { rbState.page--; renderRulePage(); rbPageEl.scrollTop = 0; } });
-  $("#rbNext").addEventListener("click", () => { if (rbState.book && rbState.page < rbState.book.pages.length - 1) { rbState.page++; renderRulePage(); rbPageEl.scrollTop = 0; } });
+  $("#rbPrev").addEventListener("click", () => { if (rbState.page > 0) { rbState.page--; rbState.zoom = 1; renderRulePage(); } });
+  $("#rbNext").addEventListener("click", () => { if (rbState.book && rbState.page < rbState.book.pages.length - 1) { rbState.page++; rbState.zoom = 1; renderRulePage(); } });
   $("#rbClose").addEventListener("click", () => closeHg("hgRulebook"));
   $("#rbClose2").addEventListener("click", () => closeHg("hgRulebook"));
+
+  /* ---------- iPad 세로 가용 높이(--app-h) 동기화 ---------- */
+  function syncAppH() {
+    let h = window.innerHeight;
+    if (window.visualViewport && Math.abs((window.visualViewport.scale || 1) - 1) < 0.01) {
+      h = Math.min(window.innerHeight || 1e9, window.visualViewport.height || 1e9);
+    }
+    if (h > 100) document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+  }
+  syncAppH();
+  window.addEventListener("resize", syncAppH);
+  window.addEventListener("orientationchange", () => setTimeout(syncAppH, 120));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncAppH);
+    window.visualViewport.addEventListener("scroll", syncAppH);
+  }
+  setTimeout(syncAppH, 60);
+  setTimeout(syncAppH, 400);
+
+  /* ---------- 다른 스크립트(games2.js)에서 쓰는 공용 API ---------- */
+  window.BG = {
+    showView: showView,
+    renderGame: renderGame,
+    openRulebook: openRulebook,
+    openSettings: openSettings,
+    showToast: showToast,
+    getKey: getKey,
+    readSettings: readSettings,
+    writeSettings: writeSettings,
+    showKeyStatus: refreshKeyStatus,
+    closeHg: closeHg,
+    syncAppH: syncAppH
+  };
 
   /* ---------- 시작 ---------- */
   showView("viewHome");
 })();
 
 </script>
+<script src="games2.js"></script>
 </body>
 </html>
