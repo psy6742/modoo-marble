@@ -812,6 +812,7 @@
         <span class="sub">계산기 · 힌트 · 보유 컬렉션</span>
       </div>
       <div class="top-right">
+        <button class="settings" id="btnBooks" type="button"><span class="ico" aria-hidden="true">📖</span>설명서</button>
         <button class="settings" id="btnSettings" type="button"><span class="ico" aria-hidden="true">⚙️</span>설정</button>
       </div>
     </header>
@@ -1074,6 +1075,18 @@
 </div>
 
 <!-- ============ 우리 집 보드게임: 규칙서 뷰어 모달 ============ -->
+<div class="hg-overlay" id="ovPickBook" role="dialog" aria-modal="true" aria-label="설명서 고르기">
+  <div class="hg-modal" style="width:min(560px,100%);">
+    <div class="hg-mhead"><h3>📖 어떤 설명서를 볼까요?</h3><button class="hg-x" id="pickBookX" type="button" aria-label="닫기">✕</button></div>
+    <div class="sc-body" style="padding:12px 14px;gap:8px;">
+      <button type="button" class="stagebtn s1" data-pickbook="modoo"><span class="n">1</span><span><b>모두의 마블 메가디럭스 규칙서</b><span>12쪽 · PDF 원본 + 검색</span></span></button>
+      <button type="button" class="stagebtn s2" data-pickbook="cascadia"><span class="n">2</span><span><b>캐스캐디아 규칙서</b><span>16쪽 · PDF 원본 + 검색</span></span></button>
+      <button type="button" class="stagebtn s3" data-pickbook="ttr"><span class="n">3</span><span><b>티켓 투 라이드 유럽 규칙서</b><span>7쪽 · PDF 원본 + 검색</span></span></button>
+      <button type="button" class="stagebtn s1" data-pickbook="broomarble"><span class="n">4</span><span><b>부루마불 규칙서</b><span>11쪽 · PDF 원본 + 검색 (만화 13~18쪽은 텍스트 생략)</span></span></button>
+    </div>
+  </div>
+</div>
+
 <div class="hg-overlay" id="hgRulebook" role="dialog" aria-modal="true" aria-labelledby="rbTitle">
   <div class="hg-modal rb-modal">
     <div class="rb-header">
@@ -2587,6 +2600,19 @@
     settingsEl.classList.add("open");
   }
   $("#btnSettings").addEventListener("click", openSettings);
+  // 홈 상단 📖 설명서 — 4종 설명서를 한 곳에서 골라 열기
+  const pickBook = $("#ovPickBook");
+  function openBookPicker() { pickBook.classList.add("open"); }
+  function closeBookPicker() { pickBook.classList.remove("open"); }
+  $("#btnBooks").addEventListener("click", openBookPicker);
+  $("#pickBookX").addEventListener("click", closeBookPicker);
+  pickBook.addEventListener("click", (e) => {
+    if (e.target === pickBook) { closeBookPicker(); return; }
+    const b = e.target.closest("[data-pickbook]");
+    if (!b) return;
+    closeBookPicker();
+    openRulebook(b.dataset.pickbook);
+  });
   $("#btnToggleKey").addEventListener("click", () => {
     const show = keyInput.type === "password";
     keyInput.type = show ? "text" : "password";
