@@ -11,6 +11,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   const COLORS = ["#E53935", "#1E88E5", "#FBC02D", "#43A047"];
+  const COLOR_NAMES = ["빨강", "파랑", "노랑", "초록"];
   const pcolor = (i) => COLORS[i % 4];
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
   const num = (v, d) => { const n = Number(v); return isFinite(n) ? n : (d || 0); };
@@ -175,21 +176,76 @@
     try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
   }
 
-  async function callGeminiJSON(prompt, img) {
-    const key = (BG.getKey ? BG.getKey() : "").trim();
-    if (!key) { const e = new Error("NOKEY"); e.code = "NOKEY"; throw e; }
-    const model = "gemini-2.5-flash";
+  /* ---------- Gemini 모델 선택 (기본 3.5-flash-lite + 자동 폴백) ---------- */
+  const GEMINI_MODEL_PRIMARY = "gemini-3.5-flash-lite";
+  let geminiResolvedModel = "";
+  let geminiModelCache = { key: "", models: null };
+
+  function geminiModelVersion(name) {
+    const m = /gemini-(\d+(?:\.\d+)?)/i.exec(String(name || ""));
+    return m ? parseFloat(m[1]) : 0;
+  }
+  function geminiIsVisionFlash(name, meta) {
+    const id = String(name || "").replace(/^models\//, "");
+    if (!/^gemini/i.test(id)) return false;
+    if (!/flash/i.test(id)) return false;
+    if (/embed|tts|audio|image-gen|imagen|native|live|robotics|computer-use|veo|learnlm|thinking-exp/i.test(id)) return false;
+    const methods = meta && meta.supportedGenerationMethods;
+    if (Array.isArray(methods) && methods.length && methods.indexOf("generateContent") < 0) return false;
+    const inputs = meta && (meta.inputModalities || meta.supportedInputModalities);
+    if (Array.isArray(inputs) && inputs.length && !inputs.some((x) => /image/i.test(String(x)))) return false;
+    return true;
+  }
+  async function listGeminiModels(key) {
+    if (geminiModelCache.models && geminiModelCache.key === key) return geminiModelCache.models;
+    const models = [];
+    let token = "";
+    for (let page = 0; page < 8; page++) {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=" + encodeURIComponent(key) + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+      const res = await fetch(url, { method: "GET" });
+      let data = null; try { data = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        const msg = data && data.error && data.error.message ? data.error.message : ("HTTP " + res.status);
+        throw new Error(msg);
+      }
+      const arr = (data && Array.isArray(data.models)) ? data.models : [];
+      arr.forEach((m) => models.push(m));
+      token = (data && data.nextPageToken) ? String(data.nextPageToken) : "";
+      if (!token) break;
+    }
+    geminiModelCache = { key: key, models: models };
+    return models;
+  }
+  function geminiFallbackModels(models, tried) {
+    const list = [];
+    (models || []).forEach((m) => {
+      const name = String((m && m.name) || "").replace(/^models\//, "");
+      if (!name || tried.indexOf(name) >= 0) return;
+      if (!geminiIsVisionFlash(name, m)) return;
+      list.push({
+        name: name,
+        version: geminiModelVersion(name),
+        stable: !/(preview|exp|experimental|latest|thinking)/i.test(name) ? 1 : 0,
+        lite: /flash-lite/i.test(name) ? 1 : 0
+      });
+    });
+    list.sort((a, b) => (b.version - a.version) || (b.stable - a.stable) || (b.lite - a.lite) || a.name.localeCompare(b.name));
+    return list.map((x) => x.name);
+  }
+  async function requestGeminiModel(model, prompt, img, key) {
     const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key);
     const body = {
       contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mime_type: img.mime, data: img.data } }] }],
       generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
     };
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let res;
+    try { res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+    catch (e) { throw new Error("네트워크 오류: " + ((e && e.message) ? e.message : e)); }
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok) {
       const msg = data && data.error && data.error.message ? data.error.message : ("HTTP " + res.status);
-      throw new Error(msg);
+      const err = new Error(msg); err.status = res.status; throw err;
     }
     const cand = data && data.candidates && data.candidates[0];
     const parts = cand && cand.content && cand.content.parts;
@@ -197,6 +253,47 @@
     const json = extractJSON(txt);
     if (!json) throw new Error("AI 응답을 점수로 바꾸지 못했어요.");
     return json;
+  }
+  async function callGeminiJSON(prompt, img) {
+    const key = (BG.getKey ? BG.getKey() : "").trim();
+    if (!key) { const e = new Error("NOKEY"); e.code = "NOKEY"; throw e; }
+    const tried = [];
+    const errors = [];
+    async function tryModel(model) {
+      if (!model || tried.indexOf(model) >= 0) return null;
+      tried.push(model);
+      try {
+        const json = await requestGeminiModel(model, prompt, img, key);
+        geminiResolvedModel = model;
+        return json;
+      } catch (e) {
+        errors.push(model + ": " + ((e && e.message) ? e.message : e));
+        return null;
+      }
+    }
+    // 1) 이미 성공한 모델이 있으면 먼저, 없으면 기본 모델(gemini-3.5-flash-lite)
+    if (geminiResolvedModel) { const j = await tryModel(geminiResolvedModel); if (j) return j; }
+    { const j = await tryModel(GEMINI_MODEL_PRIMARY); if (j) return j; }
+    // 2) 기본 모델이 실패하면 v1beta/models 목록에서 최신 flash(vision) 모델을 골라 차례로 재시도
+    let candidates = [];
+    try {
+      const models = await listGeminiModels(key);
+      candidates = geminiFallbackModels(models, tried).slice(0, 6);
+    } catch (e) {
+      geminiModelCache = { key: "", models: null };
+      errors.push("모델 목록 조회: " + ((e && e.message) ? e.message : e));
+    }
+    for (let i = 0; i < candidates.length; i++) {
+      const j = await tryModel(candidates[i]);
+      if (j) return j;
+    }
+    const first = errors.length ? errors[0] : "AI 호출에 실패했어요.";
+    const tail = candidates.length
+      ? " (대체 모델 " + candidates.length + "개도 실패했어요)"
+      : " (사용할 수 있는 대체 flash 모델을 찾지 못했어요)";
+    const err = new Error(first + tail);
+    err.detail = errors.join(" / ");
+    throw err;
   }
 
   /* =========================================================
@@ -228,17 +325,25 @@
   BR_GROUPS.forEach((g) => g.cities.forEach((c) => { BR_CITIES[c.id] = { ...c, group: g }; }));
   const BR_ID = "broomarble.v1";
   const BR_BILLS = [
-    { v: 100, label: "100만" }, { v: 50, label: "50만" }, { v: 10, label: "10만" },
-    { v: 5, label: "5만" }, { v: 1, label: "1만" }, { v: 0.5, label: "5천" }
+    { v: 50, label: "50만" }, { v: 10, label: "10만" }, { v: 5, label: "5만" },
+    { v: 2, label: "2만" }, { v: 1, label: "1만" }, { v: 0.5, label: "5천" }, { v: 0.1, label: "1천" }
   ];
+  const BR_TIMER_DEFAULT = { duration: 3600000, remaining: 3600000, running: false, endAt: 0 };
+  let brState = null;
+  let brTimerBound = false;
 
   function brBlank() {
     const certs = {};
     Object.keys(BR_CITIES).forEach((id) => { certs[id] = { owner: null, villa: 0, building: 0, hotel: 0 }; });
     return {
       count: 3, active: 0,
-      players: [{ name: "플레이어 1" }, { name: "플레이어 2" }, { name: "플레이어 3" }, { name: "플레이어 4" }],
-      certs: certs, cash: [0, 1, 2, 3].map(() => ({ mode: "bills", counts: {}, manual: 0 }))
+      players: [
+        { name: "플레이어 1", color: 0 }, { name: "플레이어 2", color: 1 },
+        { name: "플레이어 3", color: 2 }, { name: "플레이어 4", color: 3 }
+      ],
+      certs: certs,
+      cash: [0, 1, 2, 3].map(() => ({ mode: "bills", counts: {}, manual: 0 })),
+      timer: { duration: BR_TIMER_DEFAULT.duration, remaining: BR_TIMER_DEFAULT.remaining, running: false, endAt: 0 }
     };
   }
   function brLoad() {
@@ -247,7 +352,12 @@
     if (d && typeof d === "object") {
       st.count = clamp(parseInt(d.count, 10) || 3, 2, 4);
       st.active = clamp(parseInt(d.active, 10) || 0, 0, 3);
-      if (Array.isArray(d.players) && d.players.length === 4) st.players = d.players.map((p, i) => ({ name: (p && p.name) ? String(p.name).slice(0, 10) : "플레이어 " + (i + 1) }));
+      if (Array.isArray(d.players) && d.players.length === 4) {
+        st.players = d.players.map((p, i) => ({
+          name: (p && p.name) ? String(p.name).slice(0, 10) : "플레이어 " + (i + 1),
+          color: (p && Number.isInteger(p.color) && p.color >= 0 && p.color < 4) ? p.color : i
+        }));
+      }
       Object.keys(BR_CITIES).forEach((id) => {
         const s = d.certs && d.certs[id];
         st.certs[id] = { owner: (s && Number.isInteger(s.owner) && s.owner >= 0 && s.owner < 4) ? s.owner : null,
@@ -258,8 +368,20 @@
         st.cash = d.cash.map((c) => {
           const clean = {};
           BR_BILLS.forEach((b) => { const n = clamp(parseInt(c && c.counts && c.counts[b.v], 10) || 0, 0, 999); if (n > 0) clean[b.v] = n; });
-          return { mode: (c && c.mode === "manual") ? "manual" : "bills", counts: clean, manual: Math.max(0, num(c && c.manual, 0)) };
+          return { mode: (c && c.mode === "manual") ? "manual" : "bills", counts: clean, manual: Math.max(0, Math.round(num(c && c.manual, 0) * 10) / 10) };
         });
+      }
+      if (d.timer && typeof d.timer === "object") {
+        const t = d.timer;
+        st.timer.duration = clamp(Math.round(num(t.duration, BR_TIMER_DEFAULT.duration)), 60000, 240 * 60 * 1000);
+        st.timer.remaining = clamp(Math.round(num(t.remaining, st.timer.duration)), 0, 240 * 60 * 1000);
+        st.timer.running = !!t.running;
+        st.timer.endAt = num(t.endAt, 0);
+        if (st.timer.running) {
+          const rem = st.timer.endAt - Date.now();
+          if (rem > 0) st.timer.remaining = rem;
+          else { st.timer.running = false; st.timer.remaining = 0; }
+        }
       }
     }
     return st;
@@ -282,41 +404,217 @@
     const c = brState.cash[idx]; if (!c) return 0;
     if (c.mode === "manual") return Math.max(0, Math.round(num(c.manual, 0) * 10) / 10);
     let s = 0; BR_BILLS.forEach((b) => { s += (Number(c.counts[b.v]) || 0) * b.v; });
-    return s;
+    return Math.round(s * 10) / 10;
   }
-  const brTotal = (idx) => brLandValue(idx) + brCashValue(idx);
+  const brTotal = (idx) => Math.round((brLandValue(idx) + brCashValue(idx)) * 10) / 10;
   const brName = (i) => (brState.players[i] && brState.players[i].name) ? brState.players[i].name : ("플레이어 " + (i + 1));
   const fmtWon = (v) => {
     const r = Math.round(v * 10) / 10;
     return r.toLocaleString("ko-KR") + "만";
   };
 
-  let brState = null;
-
-  function brRenderBar(bar) {
-    const right = $(".gbar-right", bar);
-    if (!right) return;
-    right.insertAdjacentHTML("afterbegin",
-      '<div class="cntctl2" id="brCount" aria-label="참여 인원"><span>인원</span>' +
-        '<button type="button" data-brc="2">2</button><button type="button" data-brc="3">3</button><button type="button" data-brc="4">4</button></div>');
-    $$("#brCount [data-brc]", bar).forEach((b) => b.addEventListener("click", () => {
-      brState.count = clamp(Number(b.dataset.brc), 2, 4);
-      if (brState.active >= brState.count) brState.active = 0;
-      brSave(brState); brRenderAll();
-    }));
+  /* ---------- 참여자 색 (모두의 마블과 동일: 고르면 겹치는 색은 서로 교환) ---------- */
+  function brEnsureColors() {
+    const used = {};
+    brState.players.forEach((p, i) => {
+      if (!p) return;
+      const c = Number(p.color);
+      if (!(Number.isInteger(c) && c >= 0 && c < COLORS.length) || used[c]) {
+        let cc = 0; while (used[cc]) cc++;
+        p.color = cc;
+      }
+      used[p.color] = true;
+    });
+  }
+  function brPcolor(i) {
+    const p = brState && brState.players ? brState.players[i] : null;
+    const c = p ? Number(p.color) : i;
+    return COLORS[(Number.isInteger(c) && c >= 0 && c < COLORS.length) ? c : (i % COLORS.length)] || COLORS[0];
+  }
+  function brApplyColors() {
+    $$("#brPlayers .pcard").forEach((el, i) => {
+      const pc = brPcolor(i);
+      const cur = brState.players[i] ? Number(brState.players[i].color) : i;
+      el.style.setProperty("--pc", pc);
+      const pd = $(".pdot", el); if (pd) pd.style.background = pc;
+      $$(".palette .sw", el).forEach((sw) => {
+        const on = Number(sw.dataset.brcolor) === cur;
+        sw.classList.toggle("on", on);
+        sw.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    });
+  }
+  function brPickColor(i, ci) {
+    if (!(ci >= 0 && ci < COLORS.length)) return;
+    brEnsureColors();
+    if (brState.players[i].color === ci) return;
+    const prev = brState.players[i].color;
+    const other = brState.players.findIndex((p, j) => j !== i && p.color === ci);
+    brState.players[i].color = ci;
+    if (other >= 0) brState.players[other].color = prev;   // 겹치면 서로 맞바꿈
+    brSave(brState);
+    brRenderAll();
+    toast(brName(i) + " 색 → " + COLOR_NAMES[ci] + (other >= 0 ? " · " + brName(other) + "와 교환" : ""));
   }
 
+  /* ---------- 타이머 (모두의 마블과 동일한 구성·기능) ---------- */
+  let brActx = null;
+  let brTickId = null;
+  let brAlarmUntil = 0;
+  function brAudio() {
+    if (!brActx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      brActx = new AC();
+    }
+    if (brActx.state === "suspended") brActx.resume();
+    return brActx;
+  }
+  function brTone(freq, startAt, dur, type, vol) {
+    const ac = brAudio(); if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, startAt);
+    g.gain.setValueAtTime(0, startAt);
+    g.gain.linearRampToValueAtTime(vol || 0.18, startAt + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, startAt + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(startAt); o.stop(startAt + dur + 0.02);
+  }
+  function brPlayAlarm(cycles) {
+    const ac = brAudio(); if (!ac) return;
+    const t0 = ac.currentTime + 0.02;
+    const n = cycles || 6;
+    for (let i = 0; i < n; i++) {
+      const b = t0 + i * 1.05;
+      brTone(880, b, 0.22, "square", 0.16);
+      brTone(1245, b + 0.24, 0.22, "square", 0.16);
+      brTone(880, b + 0.48, 0.22, "square", 0.16);
+      brTone(1245, b + 0.72, 0.18, "square", 0.16);
+      brTone(220, b, 0.92, "sawtooth", 0.05);
+    }
+  }
+  function brStartAlarm() { brPlayAlarm(8); brAlarmUntil = Date.now() + 9000; }
+  function brStopAlarm() { brAlarmUntil = 0; }
+  function brFmtClock(ms) {
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const s = t % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : pad(m) + ":" + pad(s);
+  }
+  function brEnsureEndModal() {
+    let el = document.getElementById("ovBrEnd");
+    if (el) return el;
+    el = document.createElement("div");
+    el.className = "overlay";
+    el.id = "ovBrEnd";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.innerHTML =
+      '<div class="modal" style="width:min(520px,100%);">' +
+        '<div class="endbox">' +
+          '<div class="big">⏰ 시간 종료!</div>' +
+          '<p>부루마불 게임을 마무리하고 <b>🏆 순위 발표</b>를 눌러 주세요.</p>' +
+          '<button class="abtn rank" id="brEndStop" type="button" style="height:46px;font-size:16px;">알람 끄기</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    const stop = () => { brStopAlarm(); el.classList.remove("open"); };
+    $("#brEndStop", el).addEventListener("click", stop);
+    el.addEventListener("click", (e) => { if (e.target === el) stop(); });
+    return el;
+  }
+  function brShowEnd() { brEnsureEndModal().classList.add("open"); }
+  function brCloseEnd() { const el = document.getElementById("ovBrEnd"); if (el) el.classList.remove("open"); }
+  function brPaintTimer() {
+    const box = $("#brTimerBox"), clock = $("#brClock"); if (!box || !clock || !brState) return;
+    const rem = brState.timer.running ? Math.max(0, brState.timer.endAt - Date.now()) : brState.timer.remaining;
+    clock.textContent = brFmtClock(rem);
+    box.classList.toggle("warn", rem > 0 && rem <= 5 * 60 * 1000);
+    box.classList.toggle("done", rem <= 0);
+    const sb = $("#brTimerStart");
+    if (sb) {
+      sb.textContent = brState.timer.running ? "❚❚" : "▶";
+      sb.setAttribute("aria-label", brState.timer.running ? "타이머 일시정지" : "타이머 시작");
+    }
+  }
+  function brClearTick() { if (brTickId) { clearInterval(brTickId); brTickId = null; } }
+  function brEnsureTick() { if (!brTickId) brTickId = setInterval(brTick, 200); }
+  function brTick() {
+    if (!brState || !$("#brClock")) { brClearTick(); return; }
+    if (!brState.timer.running) { brPaintTimer(); return; }
+    const rem = brState.timer.endAt - Date.now();
+    if (rem <= 0) {
+      brState.timer.running = false;
+      brState.timer.remaining = 0;
+      brSave(brState);
+      brPaintTimer();
+      brClearTick();
+      brShowEnd();
+      brStartAlarm();
+      return;
+    }
+    brPaintTimer();
+  }
+  function brStartTimer() {
+    if (!brState) return;
+    if (brState.timer.remaining <= 0) brState.timer.remaining = brState.timer.duration;
+    brState.timer.endAt = Date.now() + brState.timer.remaining;
+    brState.timer.running = true;
+    brAudio();
+    brPaintTimer(); brSave(brState); brEnsureTick();
+  }
+  function brPauseTimer() {
+    if (!brState) return;
+    brState.timer.remaining = Math.max(0, brState.timer.endAt - Date.now());
+    brState.timer.running = false;
+    brPaintTimer(); brSave(brState); brClearTick();
+  }
+  function brResetTimer() {
+    if (!brState) return;
+    brState.timer.running = false;
+    brState.timer.remaining = brState.timer.duration;
+    brClearTick(); brStopAlarm(); brCloseEnd();
+    brPaintTimer(); brSave(brState);
+  }
+  function brSetDuration(minutes) {
+    if (!brState) return;
+    const ms = clamp(Math.round(minutes * 60 * 1000), 60000, 240 * 60 * 1000);
+    brState.timer.duration = ms;
+    brState.timer.remaining = ms;
+    brState.timer.running = false;
+    brClearTick(); brStopAlarm(); brCloseEnd();
+    brPaintTimer(); brSave(brState);
+  }
+  function brAdjust(minutes) {
+    if (!brState) return;
+    const d = minutes * 60 * 1000;
+    if (brState.timer.running) {
+      brState.timer.endAt = Math.max(Date.now(), brState.timer.endAt + d);
+      brState.timer.remaining = brState.timer.endAt - Date.now();
+      if (brState.timer.remaining <= 0) { brState.timer.running = false; brState.timer.remaining = 0; }
+    } else {
+      brState.timer.remaining = clamp(brState.timer.remaining + d, 0, 240 * 60 * 1000);
+    }
+    brPaintTimer(); brSave(brState);
+  }
+
+  /* ---------- 참여자 카드 ---------- */
   function brRenderPlayers() {
     const wrap = $("#brPlayers"); if (!wrap) return;
     wrap.style.setProperty("--n", String(brState.count));
     let html = "";
     for (let i = 0; i < 4; i++) {
       const on = i === brState.active;
-      html += '<div class="pcard' + (on ? " on" : "") + '" data-brp="' + i + '" style="--pc:' + pcolor(i) + '"' + (i >= brState.count ? " hidden" : "") + '>' +
+      html += '<div class="pcard' + (on ? " on" : "") + '" data-brp="' + i + '" style="--pc:' + brPcolor(i) + '"' + (i >= brState.count ? " hidden" : "") + '>' +
         '<span class="crown" data-crown>👑</span>' +
         '<div class="pname"><span class="pdot"></span>' +
         '<input type="text" maxlength="10" data-brname="' + i + '" aria-label="플레이어 ' + (i + 1) + ' 이름" value="' + esc(brState.players[i].name) + '">' +
-        '</div>' +
+        '<div class="palette" role="radiogroup" aria-label="플레이어 ' + (i + 1) + ' 색깔">' +
+          COLORS.map((c, ci) => '<button class="sw" type="button" role="radio" data-brcolor="' + ci + '" aria-checked="false" aria-label="' + COLOR_NAMES[ci] + '" title="' + COLOR_NAMES[ci] + '" style="--c:' + c + '"></button>').join("") +
+        '</div></div>' +
         '<div class="pstats">' +
           '<div class="stat"><b>땅+건물</b><span data-brst="land">0</span></div>' +
           '<div class="stat"><b>현금</b><span data-brst="cash">0</span></div>' +
@@ -325,11 +623,21 @@
     }
     wrap.innerHTML = html;
     $$("#brPlayers .pcard").forEach((el, i) => {
-      el.addEventListener("click", (e) => { if (e.target.closest("input")) return; brSetActive(i); });
+      el.addEventListener("click", (e) => { if (e.target.closest("input") || e.target.closest(".palette")) return; brSetActive(i); });
       const inp = $("input", el);
-      inp.addEventListener("input", () => { brState.players[i].name = inp.value.slice(0, 10); brSave(brState); brUpdateWho(); });
+      inp.addEventListener("click", (e) => e.stopPropagation());
+      inp.addEventListener("input", () => {
+        brState.players[i].name = inp.value.slice(0, 10);
+        brSave(brState); brUpdateWho(); brRenderLand(); brUpdateCashList();
+      });
       inp.addEventListener("focus", () => brSetActive(i));
+      $(".palette", el).addEventListener("click", (e) => {
+        e.stopPropagation();
+        const sw = e.target.closest(".sw");
+        if (sw) brPickColor(i, Number(sw.dataset.brcolor));
+      });
     });
+    brApplyColors();
     brUpdatePlayers();
   }
 
@@ -337,12 +645,13 @@
     if (i >= brState.count) return;
     brState.active = i; brSave(brState);
     $$("#brPlayers .pcard").forEach((el, k) => el.classList.toggle("on", k === i));
-    brUpdateWho(); brRenderLand(); brRenderCash();
+    brApplyColors();
+    brUpdateWho(); brRenderLand(); brRenderCash(); brUpdatePlayers(); brUpdateCashList();
   }
 
   function brUpdateWho() {
     const chip = $("#brWho"); if (!chip) return;
-    chip.style.setProperty("--pc", pcolor(brState.active));
+    chip.style.setProperty("--pc", brPcolor(brState.active));
     const nm = $("#brWhoName"); if (nm) nm.textContent = brName(brState.active);
   }
 
@@ -369,57 +678,43 @@
 
   function brUpdateFoot() {
     const el = $("#brLandFoot"); if (!el) return;
-    let certs = 0, builds = 0, marks = 0;
+    let certs = 0, builds = 0;
     Object.keys(BR_CITIES).forEach((id) => {
       const c = brState.certs[id]; if (c.owner !== brState.active) return;
-      certs++; if (!BR_CITIES[id].group.nobuild) { builds += c.villa + c.building + c.hotel; marks += c.villa > 0 ? 1 : 0; }
+      certs++; if (!BR_CITIES[id].group.nobuild) builds += c.villa + c.building + c.hotel;
     });
-    el.innerHTML = '보유 증서 <b>' + certs + '개</b> · 건물 <b>' + builds + '채</b> <span style="margin-left:auto">' + esc(brName(brState.active)) + '의 땅+건물 <b>' + fmtWon(brLandValue(brState.active)) + '</b></span>';
+    el.innerHTML = '보유 <b>' + certs + '개</b> · 건물 <b>' + builds + '채</b>';
+    el.title = brName(brState.active) + "의 땅+건물 " + fmtWon(brLandValue(brState.active));
   }
 
+  /* ---------- 씨앗증서 · 건물 (4열 고정, 한 화면에 29개 전부) ---------- */
   function brRenderLand() {
     const body = $("#brLandBody"); if (!body) return;
-    let html = '<div class="br-groups">';
+    let html = '<div class="br-legend">';
     BR_GROUPS.forEach((g) => {
-      html += '<div class="br-gblock" style="--gc:' + g.color + '">' +
-        '<div class="br-ghead"><span class="sw"></span>' + esc(g.name) + ' <span style="font-weight:800;color:#7f8fa6;">' + g.cities.length + '곳</span>' +
-        '<span class="gcost">' + (g.nobuild ? "건물을 지을 필요 없음" : "별장 " + g.villa + " · 빌딩 " + g.building + " · 호텔 " + g.hotel + "만") + '</span></div>' +
-        '<div class="br-grid">';
+      html += '<span class="lg" style="--gc:' + g.color + '" title="' + esc(g.name + (g.nobuild ? " · 건물 불가" : " · 별장 " + g.villa + "만 · 빌딩 " + g.building + "만 · 호텔 " + g.hotel + "만")) + '">' +
+        '<i></i>' + esc(g.name) + ' <b>' + (g.nobuild ? "건물없음" : "별" + g.villa + "·빌" + g.building + "·호" + g.hotel) + '</b></span>';
+    });
+    html += '</div><div class="br-grid4">';
+    BR_GROUPS.forEach((g) => {
       g.cities.forEach((c) => {
         const st = brState.certs[c.id]; const mine = st.owner === brState.active;
         const cls = "city br-city" + (mine ? " mine" : (st.owner !== null ? " other" : ""));
-        html += '<div class="' + cls + '" data-brcity="' + c.id + '" style="border-left-color:' + g.color + (mine ? ";--pc:" + pcolor(brState.active) : "") + '">' +
-          '<div class="ctop"><span class="cname">' + esc(c.name) + '</span><span class="cval" data-brval>' + c.val + '만</span></div>' +
-          '<button class="owner" type="button" data-browner="' + c.id + '"><span class="od"></span><span class="olabel">' +
-            (st.owner === null ? "빈 증서" : esc(brName(st.owner))) + '</span></button>';
+        html += '<div class="' + cls + '" data-brcity="' + c.id + '" style="border-left-color:' + g.color + (mine ? ";--pc:" + brPcolor(brState.active) : "") + '" title="' + esc(c.name + " · " + g.name + (g.nobuild ? " · 건물 불가" : " · 별장 " + g.villa + " · 빌딩 " + g.building + " · 호텔 " + g.hotel + "만")) + '">' +
+          '<div class="ctop"><span class="cname">' + esc(c.name) + '</span><span class="cval" data-brval>' + (st.owner === null ? c.val + "만" : fmtWon(brCertValue(c.id))) + '</span></div>' +
+          '<div class="bldrow">' +
+          '<button class="owner" type="button" data-browner="' + c.id + '"><span class="od"></span><span class="olabel">' + (st.owner === null ? "빈 증서" : esc(brName(st.owner))) + '</span></button>';
         if (mine) {
-          if (g.nobuild) html += '<div class="nobuild">건물 불가</div>';
-          else html += '<div class="blds">' +
-            '<button class="bld' + (st.villa ? " on" : "") + '" type="button" data-brb="' + c.id + ':villa" title="별장 (누를 때마다 0→1→2채)">별장' + st.villa + '</button>' +
-            '<button class="bld' + (st.building ? " on" : "") + '" type="button" data-brb="' + c.id + ':building">빌딩</button>' +
-            '<button class="bld' + (st.hotel ? " on" : "") + '" type="button" data-brb="' + c.id + ':hotel">호텔</button>' +
-            '</div>';
+          if (g.nobuild) html += '<span class="nobuild">건물 불가</span>';
+          else html += '<button class="bld' + (st.villa ? " on" : "") + '" type="button" data-brb="' + c.id + ':villa" title="별장 (누를 때마다 1채 → 2채 → 0채)">별장' + st.villa + '</button>' +
+            '<button class="bld' + (st.building ? " on" : "") + '" type="button" data-brb="' + c.id + ':building" title="빌딩">빌딩</button>' +
+            '<button class="bld' + (st.hotel ? " on" : "") + '" type="button" data-brb="' + c.id + ':hotel" title="호텔">호텔</button>';
         }
-        html += '</div>';
+        html += '</div></div>';
       });
-      html += '</div></div>';
     });
     html += '</div>';
     body.innerHTML = html;
-  }
-
-  function brCardVisuals() {
-    Object.keys(BR_CITIES).forEach((id) => {
-      const el = $('[data-brcity="' + id + '"]'); if (!el) return;
-      const g = BR_CITIES[id].group; const c = brState.certs[id]; const mine = c.owner === brState.active;
-      el.classList.toggle("mine", mine);
-      el.classList.toggle("other", c.owner !== null && !mine);
-      if (mine) el.style.setProperty("--pc", pcolor(brState.active));
-      const od = $(".od", el); const ol = $(".olabel", el);
-      if (c.owner === null) { ol.textContent = "빈 증서"; od.style.background = "#c8d4e4"; }
-      else { ol.textContent = brName(c.owner); od.style.background = pcolor(c.owner); }
-      const valEl = $("[data-brval]", el); if (valEl) valEl.textContent = c.owner === null ? (BR_CITIES[id].val + "만") : (brCertValue(id) + "만");
-    });
   }
 
   function brAfterChange() { brSave(brState); brUpdatePlayers(); brRenderLand(); }
@@ -434,8 +729,8 @@
   function brTapBuild(id, key) {
     const g = BR_CITIES[id].group; const c = brState.certs[id];
     if (g.nobuild) return;
-    if (c.owner !== brState.active) { c.owner = brState.active; c.villa = c.building = c.hotel = 0; }
-    if (key === "villa") c.villa = (c.villa + 1) % 3;
+    if (c.owner !== brState.active) { c.owner = brState.active; c.villa = 0; c.building = 0; c.hotel = 0; }
+    if (key === "villa") c.villa = c.villa >= 2 ? 0 : c.villa + 1;   // 0 → 1채 → 2채 → 0채
     else if (key === "building") c.building = c.building ? 0 : 1;
     else if (key === "hotel") c.hotel = c.hotel ? 0 : 1;
     brAfterChange();
@@ -474,7 +769,7 @@
         const cur = brState.cash[brState.active];
         const n = clamp(parseInt(inp.value, 10) || 0, 0, 999);
         if (n > 0) cur.counts[v] = n; else delete cur.counts[v];
-        const sub = $(".sub", row); sub.textContent = n ? fmtWon(n * v) + "원" : "";
+        const sub = $(".sub", row); if (sub) sub.textContent = n ? fmtWon(n * v) + "원" : "";
         brSave(brState); brUpdatePlayers();
       });
     });
@@ -489,7 +784,7 @@
     let html = '<div class="ttl">참여자별 현금</div>';
     for (let i = 0; i < brState.count; i++) {
       html += '<button class="cashrow' + (i === brState.active ? " on" : "") + '" type="button" data-brgoto="' + i + '">' +
-        '<span style="width:9px;height:9px;border-radius:50%;background:' + pcolor(i) + ';display:inline-block"></span>' +
+        '<span style="width:9px;height:9px;border-radius:50%;background:' + brPcolor(i) + ';display:inline-block"></span>' +
         '<span class="nm">' + esc(brName(i)) + '</span>' +
         '<span class="amt">' + fmtWon(brCashValue(i)) + '원</span></button>';
     }
@@ -506,21 +801,42 @@
     brRenderLand();
     brRenderCash();
     brUpdatePlayers();
+    brPaintTimer();
   }
 
   function brWire() {
-    const body = $("#gameBody");
-    body.addEventListener("click", (e) => {
+    const landBody = $("#brLandBody");
+    landBody.addEventListener("click", (e) => {
       const owner = e.target.closest("[data-browner]");
       if (owner) { brTapOwner(owner.dataset.browner); return; }
       const bb = e.target.closest("[data-brb]");
       if (bb) { const [id, key] = bb.dataset.brb.split(":"); brTapBuild(id, key); return; }
-      const goto = e.target.closest("[data-brgoto]");
-      if (goto) return;
     });
+    $$("#brCount [data-brc]").forEach((b) => b.addEventListener("click", () => {
+      brState.count = clamp(Number(b.dataset.brc), 2, 4);
+      if (brState.active >= brState.count) brState.active = 0;
+      brSave(brState); brRenderAll();
+    }));
+    $("#brTimerStart").addEventListener("click", () => { if (brState.timer.running) brPauseTimer(); else brStartTimer(); });
+    $("#brTimerReset").addEventListener("click", brResetTimer);
+    $$("#brTimerBox [data-bradj]").forEach((b) => b.addEventListener("click", () => brAdjust(Number(b.dataset.bradj))));
+    $$("#brTimerBox [data-brpreset]").forEach((b) => b.addEventListener("click", () => {
+      brSetDuration(Number(b.dataset.brpreset));
+      toast(b.dataset.brpreset + "분으로 맞췄어요");
+    }));
+    $("#brCustomMin").addEventListener("change", (e) => {
+      const v = Number(e.target.value);
+      if (v > 0) { brSetDuration(v); e.target.value = ""; toast(v + "분으로 맞췄어요"); }
+    });
+    $("#brBell").addEventListener("click", () => { brPlayAlarm(2); toast("🔔 알람 소리 테스트"); });
     $("#brNew").addEventListener("click", () => {
       const names = brState.players.map((p) => p.name);
-      brState = brBlank(); brState.players.forEach((p, i) => { p.name = names[i] || p.name; });
+      const colors = brState.players.map((p) => p.color);
+      const count = brState.count, timer = brState.timer;
+      brState = brBlank();
+      brState.count = count;
+      brState.timer = timer;
+      brState.players.forEach((p, i) => { p.name = names[i] || p.name; p.color = colors[i]; });
       brSave(brState); brRenderAll();
       toast("새 게임을 시작했어요. (증서·건물·현금을 모두 지웠어요)");
     });
@@ -528,7 +844,7 @@
       const rows = [];
       for (let i = 0; i < brState.count; i++) {
         rows.push({
-          name: brName(i), color: pcolor(i), total: brTotal(i),
+          name: brName(i), color: brPcolor(i), total: brTotal(i),
           detail: "증서·건물 " + fmtWon(brLandValue(i)) + " + 현금 " + fmtWon(brCashValue(i))
         });
       }
@@ -539,14 +855,14 @@
     $("#brManualInput").addEventListener("input", (e) => {
       const c = brState.cash[brState.active];
       const v = Number(e.target.value);
-      c.manual = (!isFinite(v) || v < 0) ? 0 : Math.round(v * 100) / 100;
+      c.manual = (!isFinite(v) || v < 0) ? 0 : Math.round(v * 10) / 10;
       $("#brManualHint").textContent = c.manual ? "= " + fmtWon(c.manual) + "원" : "예: 250 → 250만원";
       brSave(brState); brUpdatePlayers();
     });
     $$("#brManualView [data-bradd]").forEach((b) => b.addEventListener("click", () => {
       const c = brState.cash[brState.active];
       if (b.id === "brManualClear") c.manual = 0;
-      else c.manual = Math.max(0, Math.round((num(c.manual, 0) + Number(b.dataset.bradd)) * 100) / 100);
+      else c.manual = Math.max(0, Math.round((num(c.manual, 0) + Number(b.dataset.bradd)) * 10) / 10);
       $("#brManualInput").value = c.manual ? String(c.manual) : "";
       $("#brManualHint").textContent = c.manual ? "= " + fmtWon(c.manual) + "원" : "예: 250 → 250만원";
       brSave(brState); brUpdatePlayers();
@@ -556,34 +872,62 @@
   window.GAMES_IMPL = window.GAMES_IMPL || {};
   window.GAMES_IMPL.broomarble = function (bar, body) {
     brState = brLoad();
-    brRenderBar(bar);
+    brEnsureColors();
     body.innerHTML =
       '<div class="gapp br-app">' +
-        '<div class="br-head">' +
-          '<span class="br-title">🌱 씨앗증서 29개 · 점수는 <b>건설비용</b>(증서값+건물값)과 현금으로 계산해요</span>' +
-          '<span style="flex:1"></span>' +
-          '<button class="gmini" id="brNew" type="button">🔄 새 게임</button>' +
-          '<button class="gmini rank" id="brRank" type="button">🏆 순위 발표</button>' +
-        '</div>' +
+        '<header class="topbar">' +
+          '<div class="brand">' +
+            '<span class="dice">🌱</span>' +
+            '<div>부루마불 자산 계산기' +
+              '<div class="countctl" id="brCount" aria-label="참여 인원">' +
+                '<span class="ccemoji">👥</span><span class="cctext">인원</span>' +
+                '<button type="button" data-brc="2">2</button><button type="button" data-brc="3">3</button><button type="button" data-brc="4">4</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="timer" id="brTimerBox">' +
+            '<button class="tbtn primary" id="brTimerStart" aria-label="타이머 시작">▶</button>' +
+            '<div class="clock" id="brClock">60:00</div>' +
+            '<button class="tbtn" id="brTimerReset" aria-label="타이머 초기화">↺</button>' +
+            '<div class="tchips">' +
+              '<button class="tchip" data-bradj="-5" aria-label="5분 줄이기">-5</button>' +
+              '<button class="tchip" data-bradj="-1" aria-label="1분 줄이기">-1</button>' +
+              '<button class="tchip" data-bradj="1" aria-label="1분 늘리기">+1</button>' +
+              '<button class="tchip" data-bradj="5" aria-label="5분 늘리기">+5</button>' +
+            '</div>' +
+            '<div class="tchips">' +
+              '<button class="tchip" data-brpreset="30">30</button>' +
+              '<button class="tchip" data-brpreset="45">45</button>' +
+              '<button class="tchip" data-brpreset="60">60</button>' +
+              '<button class="tchip" data-brpreset="90">90</button>' +
+            '</div>' +
+            '<input class="tcust" id="brCustomMin" type="number" inputmode="numeric" min="1" max="240" placeholder="분" aria-label="원하는 시간(분)">' +
+            '<button class="tbtn bell" id="brBell" aria-label="알람 테스트">🔔</button>' +
+          '</div>' +
+          '<div class="actions">' +
+            '<button class="abtn" id="brNew" type="button">🔄 새 게임</button>' +
+            '<button class="abtn rank" id="brRank" type="button">🏆 순위 발표</button>' +
+          '</div>' +
+        '</header>' +
         '<section class="players" id="brPlayers" aria-label="참여자"></section>' +
         '<main class="panels">' +
           '<section class="panel" aria-label="씨앗증서와 건물">' +
             '<div class="phead"><h2>🌱 씨앗증서 · 건물</h2>' +
-              '<span style="font-size:10.5px;font-weight:800;color:#8fa0b8;">증서를 눌러 소유 표시 · 건물은 내 증서에서 클릭</span>' +
+              '<span class="br-foot" id="brLandFoot"></span>' +
+              '<span class="br-tip">증서를 눌러 소유 표시 · 건물은 내 증서에서 클릭</span>' +
               '<div class="who">편집 중 <span class="chip" id="brWho"><span class="dot"></span><span id="brWhoName">플레이어 1</span></span></div>' +
               '<div class="sum" id="brLandSum">0만</div></div>' +
             '<div class="pbody" id="brLandBody"></div>' +
-            '<div class="landfoot" id="brLandFoot"></div>' +
           '</section>' +
           '<section class="panel" aria-label="현금">' +
             '<div class="phead"><h2>💵 현금</h2><div class="sum" id="brCashSum">0만</div></div>' +
             '<div class="cashhead"><div class="modeswitch" role="tablist"><button id="brModeBills" role="tab">💵 권종별 입력</button><button id="brModeManual" role="tab">⌨️ 직접 금액 입력</button></div></div>' +
-            '<div class="pbody" style="padding-top:6px;">' +
+            '<div class="pbody" style="padding-top:5px;">' +
               '<div id="brBillsView" class="bills"></div>' +
               '<div id="brManualView" class="manualbox" hidden>' +
                 '<div class="biginput"><input id="brManualInput" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="현금 금액(만원)"><span class="unit">만원</span></div>' +
-                '<div class="quick"><button type="button" data-bradd="100">+100만</button><button type="button" data-bradd="50">+50만</button><button type="button" data-bradd="10">+10만</button><button type="button" data-bradd="1">+1만</button></div>' +
-                '<div class="quick"><button type="button" data-bradd="5">+5만</button><button type="button" data-bradd="-1">-1만</button><button type="button" data-bradd="-10">-10만</button><button type="button" class="clear" id="brManualClear">지우기</button></div>' +
+                '<div class="quick"><button type="button" data-bradd="50">+50만</button><button type="button" data-bradd="10">+10만</button><button type="button" data-bradd="5">+5만</button><button type="button" data-bradd="1">+1만</button></div>' +
+                '<div class="quick"><button type="button" data-bradd="2">+2만</button><button type="button" data-bradd="-1">-1만</button><button type="button" data-bradd="-10">-10만</button><button type="button" class="clear" id="brManualClear">지우기</button></div>' +
                 '<div class="hint" id="brManualHint">예: 250 → 250만원</div>' +
               '</div>' +
               '<div class="line-total"><b>현금 합계</b><span id="brCashLine">0만원</span></div>' +
@@ -594,7 +938,15 @@
       '</div>';
     brWire();
     brRenderAll();
+    if (brState.timer.running) { brEnsureTick(); brTick(); }
+    if (!brTimerBound) {
+      brTimerBound = true;
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && brState && brState.timer.running && $("#brClock")) { brAudio(); brTick(); brEnsureTick(); }
+      });
+    }
   };
+
 
   /* =========================================================
      2) 캐스캐디아 · 티켓 투 라이드 유럽 — AI 사진 점수 계산기 공통 뼈대
@@ -1070,8 +1422,8 @@
   function mcRevealCount(level, stage) {
     const miss = mcMissing(level);
     if (stage <= 0) return 0;
-    if (stage === 1) return Math.min(miss.length, miss.length <= 2 ? miss.length : 2);
-    if (stage === 2) return Math.ceil(miss.length / 2);
+    if (stage === 1) return Math.min(miss.length, 1);   // 1단계: 무조건 1조각
+    if (stage === 2) return Math.min(miss.length, 2);   // 2단계: 1조각 추가(총 2조각)
     return miss.length;
   }
 
@@ -1080,15 +1432,15 @@
     const miss = mcMissing(level);
     const revealed = {};
     miss.slice(0, revealN).forEach((idx) => { revealed[idx] = true; });
-    const xc = 320, y0 = 70, dy = 62, dx = 140, hw = 60, hh = 44;
+    const xc = 320, y0 = 104, dy = 62, dx = 140, hw = 60, hh = 44;
     const esc2 = esc;
-    let s = '<svg class="mc-svg" viewBox="0 0 640 470" role="img" aria-label="마블 서킷 ' + level + '단계 보드">';
-    // 구슬 8개 (위쪽 통로)
+    let s = '<svg class="mc-svg" viewBox="0 0 640 440" role="img" aria-label="마블 서킷 ' + level + '단계 보드">';
+    // 구슬 8개 (위쪽 통로) — 맨 위 마름모(꼭대기 y=60)와 겹치지 않게 위로 띄움 (구슬 아랫면 y=51)
     for (let k = 0; k < 8; k++) {
       const mx = 130 + k * 54.3;
-      s += '<circle cx="' + mx.toFixed(1) + '" cy="38" r="11" fill="#f3f6fb" stroke="#8aa0bd" stroke-width="2.5"/>';
+      s += '<circle cx="' + mx.toFixed(1) + '" cy="40" r="11" fill="#f3f6fb" stroke="#8aa0bd" stroke-width="2.5"/>';
     }
-    s += '<text x="320" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#7b8ba3">구슬 8개가 위 통로에서 내려와요</text>';
+    s += '<text x="320" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#7b8ba3">구슬 8개가 위 통로에서 내려와요</text>';
     // 피라미드 10칸
     MC_CELLS.forEach((cell) => {
       const cx = xc + (cell.c - (cell.r) / 2) * dx;
@@ -1110,7 +1462,7 @@
       s += '</g>';
     });
     // 아래 목표 칸 5개
-    const binY = y0 + 4 * dy + 14;
+    const binY = y0 + 4 * dy + 12;
     for (let k = 0; k < 5; k++) {
       const cx = xc + (k - 2) * 118;
       s += '<rect x="' + (cx - 44) + '" y="' + binY + '" width="88" height="46" rx="10" fill="#fff" stroke="#c5d4e6" stroke-width="2.5"/>';
@@ -1130,10 +1482,12 @@
     const idxs = miss.slice(0, n);
     if (stage === 1) {
       const desc = idxs.map((i) => "‘" + MC_COLORS[lv.sol[i]].text + "’").join(", ");
-      return { msg: "💡 <b>1단계 힌트</b> · 초록 테두리로 빛나는 " + n + "칸에 " + desc + "을 놓아 보세요.", cls: "" };
+      return { msg: "💡 <b>1단계 힌트</b> · 노란 테두리로 빛나는 " + n + "칸에 " + desc + "을 놓아 보세요.", cls: "" };
     }
     if (stage === 2) {
-      return { msg: "💡 <b>2단계 힌트</b> · 미스터리 " + miss.length + "칸 중 " + n + "칸을 색으로 표시했어요. 남은 " + (miss.length - n) + "칸은 이어지는 길을 생각해 보세요.", cls: "" };
+      if (miss.length <= 1) return { msg: "💡 <b>2단계 힌트</b> · 이 단계는 미스터리 조각이 1칸뿐이라 1단계와 같은 " + n + "칸이에요.", cls: "" };
+      const added = idxs.slice(1).map((i) => "‘" + MC_COLORS[lv.sol[i]].text + "’").join(", ");
+      return { msg: "💡 <b>2단계 힌트</b> · 조각을 1개 더해 총 " + n + "칸을 색으로 표시했어요" + (added ? " (추가: " + added + ")" : "") + ". 남은 " + (miss.length - n) + "칸은 이어지는 길을 생각해 보세요.", cls: "" };
     }
     return { msg: "✅ <b>3단계 · 정답</b> · 모든 타일을 정답 카드와 똑같이 놓았어요. 구슬 8개가 목표 개수대로 떨어지는지 확인해 보세요!", cls: "ok" };
   }
@@ -1178,8 +1532,8 @@
           '<div class="hint-board-body" id="mcBoard"></div></div>' +
         '<div class="hint-stage-panel"><div class="hint-board-head">💡 단계별 힌트 <span class="tipb" id="mcInfo"></span></div>' +
           '<div class="hint-stage-body" id="mcStage">' +
-            '<button class="stagebtn s1" type="button" data-mcstage="1"><span class="n">1</span><span><b>1단계 · 핵심 힌트</b><span>꼭 필요한 1~2칸의 조각을 알려 줘요</span></span></button>' +
-            '<button class="stagebtn s2" type="button" data-mcstage="2"><span class="n">2</span><span><b>2단계 · 절반 힌트</b><span>미스터리 칸의 절반을 채워 줘요</span></span></button>' +
+            '<button class="stagebtn s1" type="button" data-mcstage="1"><span class="n">1</span><span><b>1단계 · 핵심 힌트</b><span>조각 1칸의 위치만 알려 줘요</span></span></button>' +
+            '<button class="stagebtn s2" type="button" data-mcstage="2"><span class="n">2</span><span><b>2단계 · 한 칸 더</b><span>조각 1칸을 더해 총 2칸을 알려 줘요</span></span></button>' +
             '<button class="stagebtn s3" type="button" data-mcstage="3"><span class="n">3</span><span><b>3단계 · 정답 보기</b><span>고민 확인 팝업을 거친 뒤 전체 정답</span></span></button>' +
             '<div class="hint-msg idle" id="mcMsg"></div>' +
             '<div class="mc-legend">' +
@@ -1216,8 +1570,8 @@
   function ubStageTiles(level, stage) {
     const d = ubData(level); const n = d.tiles.length;
     if (stage <= 0) return 0;
-    if (stage === 1) return n <= 4 ? 1 : 2;
-    if (stage === 2) return Math.max(Math.ceil(n / 2), n <= 4 ? 1 : 2);
+    if (stage === 1) return Math.min(n, 1);   // 1단계: 무조건 1조각
+    if (stage === 2) return Math.min(n, 2);   // 2단계: 1조각 추가(총 2조각)
     return n;
   }
 
@@ -1297,9 +1651,13 @@
     if (stage <= 0) return { msg: "🧩 위쪽 <b>제시 조각</b>을 모두 써서 아래 보드의 <b>흰 칸</b>을 빈틈없이 채우면 돼요. (빗금 친 칸은 채울 수 없어요)", cls: "idle" };
     if (stage === 1) {
       const names = d.tiles.slice(0, shown).map((t) => UB_COLORS[t.color].name + " 조각").join(", ");
-      return { msg: "💡 <b>1단계 힌트</b> · " + names + "은(는) 보드에서 색으로 칠한 자리에 놓여요.", cls: "" };
+      return { msg: "💡 <b>1단계 힌트</b> · " + names + " 1조각이 보드에서 색으로 칠한 자리에 놓여요.", cls: "" };
     }
-    if (stage === 2) return { msg: "💡 <b>2단계 힌트</b> · 조각 " + shown + "개까지 놓아 봤어요. 나머지 " + (n - shown) + "개를 어디에 놓을지 생각해 보세요.", cls: "" };
+    if (stage === 2) {
+      const names = d.tiles.slice(0, shown).map((t) => UB_COLORS[t.color].name + " 조각").join(", ");
+      if (n <= 1) return { msg: "💡 <b>2단계 힌트</b> · 이 단계는 조각이 1개뿐이라 1단계와 같은 위치예요.", cls: "" };
+      return { msg: "💡 <b>2단계 힌트</b> · 조각 1개를 더해 총 " + shown + "조각(" + names + ")을 놓아 봤어요. 나머지 " + (n - shown) + "개를 어디에 놓을지 생각해 보세요.", cls: "" };
+    }
     return { msg: "✅ <b>3단계 · 정답</b> · 모든 조각을 정답대로 채웠어요. 칸을 하나도 남기지 않고 덮었는지 확인해 보세요!", cls: "ok" };
   }
 
@@ -1322,8 +1680,8 @@
         '</div>' +
         '<div class="hint-stage-panel"><div class="hint-board-head">💡 단계별 힌트 <span class="tipb" id="ubInfo"></span></div>' +
           '<div class="hint-stage-body" id="ubStage">' +
-            '<button class="stagebtn s1" type="button" data-ubstage="1"><span class="n">1</span><span><b>1단계 · 핵심 힌트</b><span>핵심 1~2조각의 위치를 알려 줘요</span></span></button>' +
-            '<button class="stagebtn s2" type="button" data-ubstage="2"><span class="n">2</span><span><b>2단계 · 절반 힌트</b><span>조각의 절반을 놓아 줘요</span></span></button>' +
+            '<button class="stagebtn s1" type="button" data-ubstage="1"><span class="n">1</span><span><b>1단계 · 핵심 힌트</b><span>1조각의 위치만 알려 줘요</span></span></button>' +
+            '<button class="stagebtn s2" type="button" data-ubstage="2"><span class="n">2</span><span><b>2단계 · 한 조각 더</b><span>1조각을 더해 총 2조각을 알려 줘요</span></span></button>' +
             '<button class="stagebtn s3" type="button" data-ubstage="3"><span class="n">3</span><span><b>3단계 · 정답 보기</b><span>고민 확인 팝업을 거친 뒤 전체 정답</span></span></button>' +
             '<div class="hint-msg idle" id="ubMsg"></div>' +
             '<div class="hint-msg idle" style="font-size:11.5px;">🧩 <b>제시 조각</b>은 카드처럼 <b>위쪽</b>에 있고, 아래 보드에 조각을 채워요. 조각은 돌리고 뒤집어도 돼요.</div>' +
@@ -1352,5 +1710,8 @@
     }
   };
 
-  window.GAME_CLEANUP = function () { /* 화면을 떠날 때 정리할 타이머 없음 */ };
+  window.GAME_CLEANUP = function () {
+    if (typeof brTickId !== "undefined" && brTickId) { clearInterval(brTickId); brTickId = null; }
+    if (typeof brActx !== "undefined" && brActx) { try { brStopAlarm(); } catch (e) {} }
+  };
 })();

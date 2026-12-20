@@ -800,6 +800,58 @@
   .ub-cell.tile.h0{ box-shadow:0 0 0 3px #ffd76a inset; }
   .ub-num{ font-size:11px; font-weight:900; fill:#fff; }
 </style>
+<style id="v3style">
+  /* =========================================================
+     부루마불 계산기 v3 — 모두의 마블 상단(타이머~플레이어) · 4열 한 화면
+     ========================================================= */
+  .br-app{ gap:7px; width:100%; align-self:stretch; }
+  .br-app > .topbar, .br-app > .players, .br-app > .panels{ width:100%; }
+  .br-app .phead{ padding:4px 8px; gap:6px; }
+  .br-app .phead h2{ font-size:13.5px; gap:4px; }
+  .br-app .phead .br-foot{ font-size:9.5px; font-weight:800; color:#7b8ba3; white-space:nowrap; }
+  .br-app .phead .br-foot b{ color:var(--royal-dark); }
+  .br-app .phead .br-tip{ font-size:10px; font-weight:800; color:#8fa0b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .br-app .phead .who{ margin-left:auto; font-size:11px; gap:4px; }
+  .br-app .phead .sum{ font-size:14px; }
+  .br-app .pbody{ padding:5px 6px; }
+  .br-legend{ display:flex; align-items:center; justify-content:space-between; gap:4px; padding:0 1px 4px; font-size:9px; font-weight:900; color:#5b6f8a; white-space:nowrap; overflow:hidden; line-height:1.2; }
+  .br-legend .lg{ display:inline-flex; align-items:center; gap:3px; min-width:0; }
+  .br-legend .lg i{ width:9px; height:9px; border-radius:3px; background:var(--gc); flex:0 0 auto; }
+  .br-legend .lg b{ font-weight:900; color:#41566f; }
+  .br-grid4{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; align-content:start; }
+  .br-app .br-city{ height:42px; padding:2px 4px 2px 5px; border-radius:9px; gap:1px; border-width:2px; border-left-width:6px; overflow:hidden; justify-content:flex-start; }
+  .br-app .br-city .ctop{ height:14px; line-height:14px; align-items:center; gap:3px; flex:0 0 auto; }
+  .br-app .br-city .cname{ font-size:11px; font-weight:900; letter-spacing:-.4px; }
+  .br-app .br-city .cval{ font-size:9px; line-height:14px; }
+  .br-app .br-city .bldrow{ display:flex; align-items:center; gap:2px; height:19px; flex:0 0 auto; }
+  .br-app .br-city .owner{ flex:1 1 auto; width:auto; min-width:0; height:19px; padding:0 4px; gap:3px; border-radius:6px; border-width:1.2px; font-size:9.5px; }
+  .br-app .br-city .owner .od{ width:7px; height:7px; }
+  .br-app .br-city .bld{ flex:0 0 auto; width:auto; height:19px; padding:0 3px; border-radius:5px; border-width:1.2px; font-size:9px; letter-spacing:-.4px; }
+  .br-app .br-city .nobuild{ flex:0 0 auto; display:flex; align-items:center; height:19px; padding:0 4px; font-size:8.5px; border-radius:5px; }
+  /* 현금: 7권종이 한 화면에 들어가게 콤팩트 */
+  .br-app .cashhead{ padding:4px 6px 0; }
+  .br-app .modeswitch button{ height:25px; font-size:11.5px; }
+  .br-app .bills{ gap:3px; }
+  .br-app .bill{ grid-template-columns:minmax(0,1fr) 30px 50px 30px; gap:4px; }
+  .br-app .billlabel{ font-size:11.5px; gap:4px; }
+  .br-app .bill .money{ width:22px; height:14px; }
+  .br-app .stepper{ width:30px; height:25px; font-size:14px; border-radius:7px; }
+  .br-app .cnt{ height:25px; font-size:13px; border-radius:7px; }
+  .br-app .bill .sub{ display:none; }
+  .br-app .line-total{ margin-top:5px; padding:4px 8px; }
+  .br-app .line-total span{ font-size:15px; }
+  .br-app .cashlist{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 5px; margin-top:6px; padding-top:5px; }
+  .br-app .cashlist .ttl{ grid-column:1 / -1; font-size:9.5px; margin-bottom:0; }
+  .br-app .cashrow{ padding:3px 6px; font-size:11px; }
+  .br-app .biginput input{ font-size:22px; }
+  .br-app .quick button{ height:28px; font-size:11.5px; }
+  @media (max-width:1100px){
+    .br-app .br-tip{ display:none; }
+    .br-app .phead h2{ font-size:12.5px; }
+    .br-app .br-city .cname{ font-size:10.5px; }
+    .br-app .br-city .bld{ padding:0 2px; font-size:8.5px; }
+  }
+</style>
 
 </head>
 <body>
