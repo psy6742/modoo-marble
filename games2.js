@@ -687,7 +687,7 @@
     el.title = brName(brState.active) + "의 땅+건물 " + fmtWon(brLandValue(brState.active));
   }
 
-  /* ---------- 씨앗증서 · 건물 (4열 고정, 한 화면에 29개 전부) ---------- */
+  /* ---------- 씨앗증서 · 건물 (4열 · 타일 높이·버튼 배치는 모두의 마블과 동일) ---------- */
   function brRenderLand() {
     const body = $("#brLandBody"); if (!body) return;
     let html = '<div class="br-legend">';
@@ -702,9 +702,10 @@
         const cls = "city br-city" + (mine ? " mine" : (st.owner !== null ? " other" : ""));
         html += '<div class="' + cls + '" data-brcity="' + c.id + '" style="border-left-color:' + g.color + (mine ? ";--pc:" + brPcolor(brState.active) : "") + '" title="' + esc(c.name + " · " + g.name + (g.nobuild ? " · 건물 불가" : " · 별장 " + g.villa + " · 빌딩 " + g.building + " · 호텔 " + g.hotel + "만")) + '">' +
           '<div class="ctop"><span class="cname">' + esc(c.name) + '</span><span class="cval" data-brval>' + (st.owner === null ? c.val + "만" : fmtWon(brCertValue(c.id))) + '</span></div>' +
-          '<div class="bldrow">' +
-          '<button class="owner" type="button" data-browner="' + c.id + '"><span class="od"></span><span class="olabel">' + (st.owner === null ? "빈 증서" : esc(brName(st.owner))) + '</span></button>';
+          '<button class="owner" type="button" data-browner="' + c.id + '"><span class="od"></span><span class="olabel">' + (st.owner === null ? "빈 증서" : esc(brName(st.owner))) + '</span></button>' +
+          '<div class="bldrow">';
         if (mine) {
+          html += '<button class="bld land on" type="button" data-brb="' + c.id + ':land" title="땅 (누르면 증서 해제)">땅</button>';
           if (g.nobuild) html += '<span class="nobuild">건물 불가</span>';
           else html += '<button class="bld' + (st.villa ? " on" : "") + '" type="button" data-brb="' + c.id + ':villa" title="별장 (누를 때마다 1채 → 2채 → 0채)">별장' + st.villa + '</button>' +
             '<button class="bld' + (st.building ? " on" : "") + '" type="button" data-brb="' + c.id + ':building" title="빌딩">빌딩</button>' +
@@ -728,8 +729,21 @@
   }
   function brTapBuild(id, key) {
     const g = BR_CITIES[id].group; const c = brState.certs[id];
+    // 1) 먼저 내 증서로 (빈 증서 구매 / 남의 증서 인수)
+    if (c.owner !== brState.active) {
+      c.owner = brState.active; c.villa = 0; c.building = 0; c.hotel = 0;
+      toast(brName(brState.active) + " · " + BR_CITIES[id].name + " 증서 획득");
+      brAfterChange();
+      return;
+    }
+    // 2) 땅 버튼: 모두의 마블처럼 땅(증서)을 끄면 소유·건물이 모두 해제된다
+    if (key === "land") {
+      c.owner = null; c.villa = 0; c.building = 0; c.hotel = 0;
+      toast(BR_CITIES[id].name + " 증서 해제");
+      brAfterChange();
+      return;
+    }
     if (g.nobuild) return;
-    if (c.owner !== brState.active) { c.owner = brState.active; c.villa = 0; c.building = 0; c.hotel = 0; }
     if (key === "villa") c.villa = c.villa >= 2 ? 0 : c.villa + 1;   // 0 → 1채 → 2채 → 0채
     else if (key === "building") c.building = c.building ? 0 : 1;
     else if (key === "hotel") c.hotel = c.hotel ? 0 : 1;
@@ -877,7 +891,7 @@
       '<div class="gapp br-app">' +
         '<header class="topbar">' +
           '<div class="brand">' +
-            '<span class="dice">🌱</span>' +
+            '<span class="dice">🎲</span>' +
             '<div>부루마불 자산 계산기' +
               '<div class="countctl" id="brCount" aria-label="참여 인원">' +
                 '<span class="ccemoji">👥</span><span class="cctext">인원</span>' +
@@ -912,7 +926,7 @@
         '<section class="players" id="brPlayers" aria-label="참여자"></section>' +
         '<main class="panels">' +
           '<section class="panel" aria-label="씨앗증서와 건물">' +
-            '<div class="phead"><h2>🌱 씨앗증서 · 건물</h2>' +
+            '<div class="phead"><h2>🎲 씨앗증서 · 건물</h2>' +
               '<span class="br-foot" id="brLandFoot"></span>' +
               '<span class="br-tip">증서를 눌러 소유 표시 · 건물은 내 증서에서 클릭</span>' +
               '<div class="who">편집 중 <span class="chip" id="brWho"><span class="dot"></span><span id="brWhoName">플레이어 1</span></span></div>' +
@@ -1036,7 +1050,8 @@
       aiBtn.disabled = true;
       setStatus("🤖 Gemini가 사진을 읽고 있어요… 잠시만 기다려 주세요.", "");
       try {
-        const json = await callGeminiJSON(opts.prompt, st.photo);
+        const promptText = (typeof opts.prompt === "function") ? opts.prompt() : opts.prompt;
+        const json = await callGeminiJSON(promptText, st.photo);
         const applied = opts.apply(json, st);
         setStatus("✅ AI가 점수를 채웠어요. <b>틀리게 읽은 칸은 눌러서 바로 고치세요.</b>" + (applied.note ? " <span style='font-weight:700;color:#5b6f8a;'>(" + esc(String(applied.note).slice(0, 80)) + ")</span>" : ""), "ok");
       } catch (e) {
@@ -1059,10 +1074,74 @@
   ];
   const CS_ID = "woori-bg-cascadia.v1";
   let csState = null;
+  const CS_VARIANTS = [
+    { key: "standard", name: "표준", tip: "동물마다 A·B·C·D 카드 중 하나를 골라 그 카드 규칙으로 계산" },
+    { key: "family", name: "가족 변형", tip: "초심자용 카드 하나로 다섯 동물 모두 계산 · 무리 크기 1마리 2점, 2마리 5점, 3마리 이상 9점" },
+    { key: "intermediate", name: "중급 변형", tip: "중급자용 카드 하나로 다섯 동물 모두 계산 · 무리 크기 2마리 5점, 3마리 8점, 4마리 이상 12점 (1마리 0점)" }
+  ];
+  const CS_CARD_KEYS = ["A", "B", "C", "D"];
+  const CS_CARD_SHORT = {
+    bear: { A: "쌍(2마리) 1·2·3·4쌍 4·11·19·27", B: "정확히 3마리 무리 10점", C: "1·2·3마리 2·5·8 (+3)", D: "2·3·4마리 5·8·13" },
+    elk: { A: "직선 1~4마리 2·5·9·13", B: "제시 모양 1~4마리 2·5·9·13", C: "무리 1~8+ 2·4·7·10·14·18·23·28", D: "고리 1~6마리 2·5·8·12·16·21" },
+    salmon: { A: "떼 1~7+ 2·5·8·12·16·20·25", B: "떼 1~5+ 2·4·9·11·17", C: "3마리 이상 10·12·15", D: "연어 1마리당 1 + 인접 동물 1마리당 1" },
+    hawk: { A: "외톨이 매 1~8+ 2·5·8·11·14·18·22·26", B: "가시선 외톨이 2~8 5·9·12·16·20·24·28", C: "가시선 1줄당 3점", D: "짝 1~3종 4·7·9" },
+    fox: { A: "인접 동물 종류 수 1~5점", B: "인접한 짝 종류 3·5·7", C: "가장 많은 종의 마릿수", D: "여우짝 주변 1~4종 5·7·9·11" }
+  };
+  const CS_ANIMAL_RULES = {
+    common: "공통: 서식지 타일은 육각형이다. '인접/맞닿음'은 두 타일이 변(모서리가 아닌 면)을 공유하는 것이다. 꼭짓점만 닿은 것은 인접이 아니다.",
+    bear: {
+      intro: "곰: 무리는 변으로 맞닿은 곰 토큰들의 연결 덩어리(모양·방향 무관). 서로 다른 무리는 맞닿을 수 없고, 맞닿으면 한 무리로 센다. 무리 크기가 카드 숫자와 정확히 같아야 점수.",
+      A: "곰 카드 A: 짝(정확히 2마리 무리)의 총 개수로 점수 — 1쌍 4점, 2쌍 11점, 3쌍 19점, 4쌍 이상 27점. 3마리 이상 또는 1마리 무리는 짝이 아니므로 0점.",
+      B: "곰 카드 B: 정확히 3마리짜리 무리마다 10점. 다른 크기의 무리는 0점.",
+      C: "곰 카드 C: 1마리 무리 2점, 2마리 무리 5점, 3마리 무리 8점. 1마리·2마리·3마리 무리가 각각 하나 이상 있으면 +3점. 4마리 이상 무리는 0점.",
+      D: "곰 카드 D: 2마리 무리 5점, 3마리 무리 8점, 4마리 무리 13점. 1마리나 5마리 이상 무리는 0점."
+    },
+    elk: {
+      intro: "엘크: 무리끼리 맞닿아도 되지만 각 엘크는 한 무리에만 쓰이며, 연결된 엘크들은 점수가 가장 많이 나오는 조합으로 나누어 계산.",
+      A: "엘크 카드 A: 변과 변을 따라 곧게 한 줄로 이어진 무리(어느 방향이든) — 1마리 2점, 2마리 5점, 3마리 9점, 4마리 13점.",
+      B: "엘크 카드 B: 카드 그림 모양 그대로(회전 가능) 배치된 무리 — 1마리 2점, 나란한 2마리 5점, 삼각형 3마리 9점, 다이아몬드형(삼각형 두 개) 4마리 13점.",
+      C: "엘크 카드 C: 모양 무관하게 하나로 이어진 무리 크기별 — 1마리 2점, 2마리 4점, 3마리 7점, 4마리 10점, 5마리 14점, 6마리 18점, 7마리 23점, 8마리 이상 28점.",
+      D: "엘크 카드 D: 한 중심 타일 주위를 둘러싸는 고리 모양(최대 6마리, 고리의 일부만 있어도 인정) — 1마리 2점, 2마리 5점, 3마리 8점, 4마리 12점, 5마리 16점, 6마리 21점."
+    },
+    salmon: {
+      intro: "연어: 떼는 변으로 연속해서 붙어 있는 연어들의 덩어리이며, 각 연어는 다른 연어와 최대 2마리까지만 인접할 수 있다(삼각형 3마리는 가능하지만 거기에 더 붙으면 떼가 아니다). 다른 연어가 떼에 인접하면 그 무리는 무효.",
+      A: "연어 카드 A: 떼 크기별 — 1마리 2점, 2마리 5점, 3마리 8점, 4마리 12점, 5마리 16점, 6마리 20점, 7마리 이상 25점.",
+      B: "연어 카드 B: 떼 크기별 — 1마리 2점, 2마리 4점, 3마리 9점, 4마리 11점, 5마리 이상 17점.",
+      C: "연어 카드 C: 3마리 이상 떼만 점수 — 3마리 10점, 4마리 12점, 5마리 이상 15점. 1~2마리 떼는 0점.",
+      D: "연어 카드 D: 떼마다 연어 1마리당 1점 + 그 떼에 변으로 인접한 다른 동물 토큰(연어 제외, 종류 무관) 1마리당 1점. 토큰 하나는 한 번만 센다."
+    },
+    hawk: {
+      intro: "매: 가시선은 서식지 타일 두 개의 변(꼭짓점 아님)에서 수직으로 지나 중심을 잇는 일직선(어느 방향이든). 가시선 중간에 다른 매가 있으면 끊기지만, 빈칸이나 다른 동물은 방해하지 않는다.",
+      A: "매 카드 A: 다른 매와 변으로 인접하지 않은 매의 수 — 1마리 2점, 2마리 5점, 3마리 8점, 4마리 11점, 5마리 14점, 6마리 18점, 7마리 22점, 8마리 이상 26점.",
+      B: "매 카드 B: 다른 매와 인접하지 않으면서 다른 매와 가시선으로 이어진 매의 수 — 2마리 5점, 3마리 9점, 4마리 12점, 5마리 16점, 6마리 20점, 7마리 24점, 8마리 28점 (1마리는 0점, 9마리 이상은 0점).",
+      C: "매 카드 C: 매와 매를 잇는 가시선 1줄당 3점 (한 매가 여러 줄에 걸칠 수 있음).",
+      D: "매 카드 D: 매를 짝지어 계산(한 매는 한 짝에만). 짝마다 두 매 사이 가시선 위에 있는 다른 동물 종류 수(다른 매 제외, 빈칸 무시) — 1종 4점, 2종 7점, 3종 이상 9점."
+    },
+    fox: {
+      intro: "여우: 한 마리 기준 주변 6칸(맞닿은 타일들)이 인접이며, 여우 1쌍 기준은 두 여우 주변 8칸이다.",
+      A: "여우 카드 A: 여우마다 변으로 인접한 동물 종류 수(다른 여우 포함)만큼 점수 — 종류 1개당 1점(1~5점).",
+      B: "여우 카드 B: 여우마다 인접한 동물 중 '2마리 이상 무리(짝)'를 이룬 동물 종류 수(여우 제외; 둘이 꼭 붙어 있지 않아도 됨) — 1종 3점, 2종 5점, 3종 7점.",
+      C: "여우 카드 C: 여우마다 인접한 동물 중 가장 많은 한 종류의 마릿수만큼 점수(다른 여우 제외, 1~6점).",
+      D: "여우 카드 D: 서로 변으로 인접한 여우 1쌍마다, 두 여우 주변 8칸 안에 '2마리 이상 무리'를 이룬 다른 동물 종류 수(여우 제외) — 1종 5점, 2종 7점, 3종 9점, 4종 11점."
+    }
+  };
+  function csVariant() { return (csState && csState.variant) ? csState.variant : "standard"; }
+  function csSelectedCards() {
+    const out = {};
+    CS_ANI.forEach((a) => {
+      const v = csState && csState.cards ? csState.cards[a.key] : "A";
+      out[a.key] = CS_CARD_KEYS.indexOf(v) >= 0 ? v : "A";
+    });
+    return out;
+  }
+  function csCorridorOn() { return !(csState && csState.corridor === false); }
 
   function csBlank(count) {
     const st = scBlank(count || 3);
     st.data = [0, 1, 2, 3].map(() => ({ hab: [0, 0, 0, 0, 0], ani: [0, 0, 0, 0, 0], pine: 0 }));
+    st.corridor = true;
+    st.variant = "standard";
+    st.cards = { bear: "A", elk: "A", salmon: "A", hawk: "A", fox: "A" };
     return st;
   }
   function csLoad() {
@@ -1079,15 +1158,21 @@
           pine: clamp(parseInt(x && x.pine, 10) || 0, 0, 30)
         }));
       }
+      st.corridor = d.corridor !== false;
+      st.variant = (d.variant === "family" || d.variant === "intermediate") ? d.variant : "standard";
+      if (d.cards && typeof d.cards === "object") {
+        CS_ANI.forEach((a) => { const v = d.cards[a.key]; if (CS_CARD_KEYS.indexOf(v) >= 0) st.cards[a.key] = v; });
+      }
     }
     return st;
   }
-  function csSave() { LS.set(CS_ID, { count: csState.count, active: csState.active, players: csState.players, data: csState.data }); }
+  function csSave() { LS.set(CS_ID, { count: csState.count, active: csState.active, players: csState.players, data: csState.data, corridor: csState.corridor, variant: csState.variant, cards: csState.cards }); }
   const csName = (i) => (csState.players[i] && csState.players[i].name) || ("플레이어 " + (i + 1));
 
   function csBonuses() {
     const n = csState.count;
     const b = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]);
+    if (!csCorridorOn()) return b;   // 광역 지형 점수 OFF → 상위권 보너스 0
     for (let h = 0; h < 5; h++) {
       const vals = [];
       for (let i = 0; i < n; i++) vals.push(csState.data[i].hab[h] || 0);
@@ -1120,16 +1205,17 @@
   }
   function csBreakdown(i, bonuses) {
     const d = csState.data[i];
+    const corridorOn = csCorridorOn();
     let habPts = 0, habParts = [], bonPts = 0;
     CS_HAB.forEach((h, k) => {
-      const sz = d.hab[k] || 0; const bo = (bonuses[i] && bonuses[i][k]) || 0;
-      habPts += sz; bonPts += bo;
+      const sz = d.hab[k] || 0; const bo = corridorOn ? ((bonuses[i] && bonuses[i][k]) || 0) : 0;
+      if (corridorOn) { habPts += sz; bonPts += bo; }
       if (sz > 0 || bo > 0) habParts.push(h.name + " " + sz + (bo ? "(+" + bo + ")" : ""));
     });
     let aniPts = 0;
     CS_ANI.forEach((a, k) => { aniPts += d.ani[k] || 0; });
     const pine = d.pine || 0;
-    return { habPts, bonPts, aniPts, pine, total: habPts + bonPts + aniPts + pine, habParts };
+    return { corridorOn, habPts, bonPts, aniPts, pine, total: habPts + bonPts + aniPts + pine, habParts };
   }
   function csTotals() {
     const b = csBonuses(); const out = [0, 0, 0, 0], bd = [];
@@ -1137,14 +1223,58 @@
     return { totals: out, bonuses: b, bd: bd };
   }
 
-  const CS_PROMPT =
-    "너는 보드게임 '캐스캐디아(Cascadia)'의 최종 점수 계산을 돕는 도우미야. 사진은 한 플레이어의 캐스캐디아 게임판(생태계)이다.\n" +
-    "캐스캐디아 서식지 5종은 산악(mountain), 삼림(forest), 초원(meadow), 습지(wetland), 하천(river)이고 각 서식지 타일은 1~2가지 지형이 겹쳐 그려져 있다.\n" +
-    "사진에서 ① 각 지형의 가장 크게 연결된(서로 맞닿은) 서식지 타일 개수(정수, 없으면 0) ② 동물 토큰(곰 bear, 엘크 elk, 연어 salmon, 매 hawk, 여우 fox)으로 얻는 동물 점수(정수, 카드가 안 보이면 0) ③ 사용하지 않고 남은 솔방울(pinecones) 개수를 가능한 한 읽어라.\n" +
-    "결과는 아래 키만 가진 JSON 하나로만 답해라(설명 문장 금지): " +
-    '{"mountain":0,"forest":0,"meadow":0,"wetland":0,"river":0,"bear":0,"elk":0,"salmon":0,"hawk":0,"fox":0,"pinecones":0,"note":"짧은 한국어 메모"}';
+  /* 캐스캐디아 사진 판독 프롬프트 — 선택된 점수 카드·광역 지형 스위치를 반영해 호출 때마다 만든다.
+     핵심: 서식지 광역 지형은 '변과 변으로 맞닿은 같은 지형'의 단일 연결 덩어리 중 가장 큰 하나의 타일 수만 센다(떨어진 타일 합산 금지).
+     동물은 토큰 위치·인접 관계를 먼저 읽은 뒤 선택된 카드 규칙으로 계산한다. */
+  function csBuildPrompt() {
+    const sel = csSelectedCards();
+    const variant = csVariant();
+    const lines = [];
+    lines.push("너는 보드게임 '캐스캐디아(Cascadia)'의 최종 점수 계산을 돕는 도우미야. 사진은 한 플레이어의 생태계(개인 서식지 타일판)와 그 위의 동물 토큰·남은 솔방울이다. 사진에 동물 점수 카드는 없어도 되고, 카드가 안 보인다고 0점 처리하지 마라. 아래에서 선택된 카드 규칙으로 판 위의 동물 토큰 배치를 직접 세어 계산해라.");
+    lines.push("");
+    lines.push("[1] 서식지 광역 지형 (가장 중요한 규칙)");
+    lines.push("- 5가지 지형: 산악(mountain·산), 삼림(forest·숲), 초원(meadow), 습지(wetland), 하천(river·강). 서식지 타일은 육각형이고 1~2가지 지형이 나뉘어 그려져 있다.");
+    lines.push("- 각 지형마다 '광역 지형(connected corridor)'은 같은 지형이 변(edge)과 변으로 직접 맞닿아 이어진 하나의 단일 덩어리다.");
+    lines.push("- 두 타일이 연결되는 조건: 두 육각 타일이 변을 공유하고, 그 맞닿은 변에서 양쪽 모두 같은 지형일 때만 연결이다. 두 지형이 섞인 타일은 해당 지형이 그려진 반쪽 변이 이웃 타일의 같은 지형 반쪽 변과 맞닿아야만 연결로 인정한다. 꼭짓점만 닿았거나, 맞닿은 변의 반대쪽에 다른 지형이 있으면 연결이 아니다.");
+    lines.push("- 반드시 지형별로 '가장 큰 단일 덩어리 하나'의 타일 개수만 세라. 판에 떨어져 있는 같은 지형 타일들을 절대 합산하지 마라. 판 전체의 해당 지형 타일 총합도 절대 쓰지 마라.");
+    lines.push("- 각 지형의 최대 덩어리 크기는 보통 1~8칸 수준이다. 연결이 끊긴 작은 덩어리들은 groups에 크기 목록으로만 적고, 점수에는 가장 큰 덩어리(largest) 하나만 쓴다.");
+    lines.push("- 판독 순서: 먼저 각 지형의 연결 덩어리 크기 목록(groups)과 가장 큰 덩어리(largest), 어디가 어떻게 이어졌는지(evidence)를 boardReading.corridors에 적은 뒤, mountain/forest/meadow/wetland/river 값에 largest를 그대로 넣어라.");
+    lines.push("");
+    lines.push("[2] 야생동물 점수 카드 규칙 — " + (variant === "standard" ? "표준(동물별 카드 선택)" : (variant === "family" ? "가족 변형(초심자) 카드" : "중급 변형 카드")));
+    lines.push(CS_ANIMAL_RULES.common);
+    if (variant === "family") {
+      lines.push("- 이번 게임은 '가족 변형(초심자용)' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관, 서로 다른 무리는 맞닿을 수 없고 맞닿으면 한 무리) 크기별 점수 — 1마리 무리 2점, 2마리 무리 5점, 3마리 이상 무리 9점.");
+    } else if (variant === "intermediate") {
+      lines.push("- 이번 게임은 '중급 변형(중급자용)' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관) 크기별 점수 — 2마리 무리 5점, 3마리 무리 8점, 4마리 이상 무리 12점. 1마리짜리는 0점.");
+    } else {
+      CS_ANI.forEach((a) => {
+        const rule = CS_ANIMAL_RULES[a.key];
+        lines.push("- " + rule.intro);
+        lines.push("  → 이번에 적용할 카드 [" + a.name + " 카드 " + sel[a.key] + "] " + rule[sel[a.key]]);
+      });
+    }
+    lines.push("");
+    lines.push("[3] 동물 토큰을 읽는 순서");
+    lines.push("- 먼저 판 위의 모든 동물 토큰(곰 bear, 엘크 elk, 연어 salmon, 매 hawk, 여우 fox)의 위치와, 서로 변으로 맞닿은(인접) 관계·가시선(직선) 관계를 읽어 boardReading.animals에 적어라(동물별 마릿수·무리 크기 목록·간단한 근거).");
+    lines.push("- 그 다음에 각 동물에 대해 선택된 카드 규칙을 적용해 점수를 합산해라. 무리·가시선·인접 여부는 반드시 토큰이 놓인 서식지 타일의 육각 칸 위치를 기준으로 판단한다.");
+    lines.push("");
+    lines.push("[4] 솔방울: 사용하지 않고 남은 솔방울 개수(사진에 보이는 것, 없으면 0)를 pinecones에 적어라.");
+    lines.push("");
+    lines.push("결과는 아래 구조의 JSON 하나로만 답해라(설명 문장 금지, 모든 점수는 정수):");
+    lines.push('{"boardReading":{"corridors":{"mountain":{"groups":[0],"largest":0,"evidence":"..."},"forest":{"groups":[0],"largest":0,"evidence":"..."},"meadow":{"groups":[0],"largest":0,"evidence":"..."},"wetland":{"groups":[0],"largest":0,"evidence":"..."},"river":{"groups":[0],"largest":0,"evidence":"..."}},"animals":{"bear":{"count":0,"groups":[0],"evidence":"..."},"elk":{"count":0,"groups":[0],"evidence":"..."},"salmon":{"count":0,"groups":[0],"evidence":"..."},"hawk":{"count":0,"groups":[0],"evidence":"..."},"fox":{"count":0,"groups":[0],"evidence":"..."}},"pinecones":0},"mountain":0,"forest":0,"meadow":0,"wetland":0,"river":0,"bear":0,"elk":0,"salmon":0,"hawk":0,"fox":0,"pinecones":0,"note":"짧은 한국어 메모"}');
+    lines.push("boardReading의 각 지형 largest는 [1]의 규칙대로 가장 큰 단일 연결 덩어리의 타일 수만 적고, 최종 점수 필드(mountain~river)도 largest와 같아야 한다. 동물 점수 필드(bear~fox)는 [2]의 선택된 카드 규칙으로 계산한 점수다.");
+    return lines.join("\n");
+  }
 
   let csPhotoApi = null;
+
+  function csRuleLine(key) {
+    const variant = csVariant();
+    if (variant === "family") return "가족 변형 카드 · 1마리 2 · 2마리 5 · 3마리 이상 9점";
+    if (variant === "intermediate") return "중급 변형 카드 · 2마리 5 · 3마리 8 · 4마리 이상 12점";
+    const c = csSelectedCards()[key] || "A";
+    return c + " · " + (CS_CARD_SHORT[key][c] || "");
+  }
 
   function csRender() {
     scPaintCount("cs", csState);
@@ -1153,20 +1283,40 @@
     const i = csState.active; const d = csState.data[i];
     const bon = info.bonuses[i] || [0, 0, 0, 0, 0];
     const bd = info.bd[i];
+    const corridorOn = csCorridorOn();
+    const variant = csVariant();
+    const sel = csSelectedCards();
     let html = "";
-    // 서식지
-    html += '<div class="sc-sec"><div class="sc-sech">🌿 서식지 광역 지형 <small>최대 연결 타일 수 = 점수 · 상위권 보너스 자동</small></div>';
-    CS_HAB.forEach((h, k) => {
-      const sz = d.hab[k] || 0; const bo = bon[k] || 0;
-      html += '<div class="strow"><span class="nm">' + h.icon + ' ' + h.name + '</span>' +
-        '<button type="button" class="stp" data-cshab="' + k + ':-1" aria-label="' + h.name + ' 줄이기">−</button>' +
-        '<input type="number" inputmode="numeric" min="0" max="20" value="' + (sz || "") + '" placeholder="0" data-cshabin="' + k + '" aria-label="' + h.name + ' 최대 연결 수">' +
-        '<button type="button" class="stp" data-cshab="' + k + ':1" aria-label="' + h.name + ' 늘리기">+</button>' +
-        '<span class="pts">' + sz + '점 <span class="bon' + (bo ? "" : " zero") + '">상위 +' + bo + '</span></span></div>';
+    // 0) 야생동물 점수 카드 선택 (A·B·C·D / 가족·중급 변형)
+    html += '<div class="sc-sec"><div class="sc-sech">🃏 야생동물 점수 카드 <small>이번 게임에 펼친 카드를 골라 두면 AI가 그 규칙으로 계산해요</small></div><div class="cs-cards">';
+    html += '<div class="cs-variant"><span class="vl">변형</span>';
+    CS_VARIANTS.forEach((v) => {
+      html += '<button type="button" data-csvar="' + v.key + '" class="' + (variant === v.key ? "on" : "") + '" title="' + esc(v.tip) + '">' + esc(v.name) + '</button>';
     });
     html += '</div>';
-    // 동물
-    html += '<div class="sc-sec"><div class="sc-sech">🐻 야생동물 점수 <small>동물 점수 카드로 얻은 점수</small></div><div class="cs-anigrid">';
+    CS_ANI.forEach((a) => {
+      html += '<div class="cs-crow' + (variant !== "standard" ? " var" : "") + '"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
+        '<div class="cs-cseg" role="group" aria-label="' + a.name + ' 점수 카드">' +
+        CS_CARD_KEYS.map((k) => '<button type="button" data-cscard="' + a.key + ':' + k + '" class="' + (sel[a.key] === k ? "on" : "") + '"' + (variant !== "standard" ? " disabled" : "") + ' aria-pressed="' + (sel[a.key] === k ? "true" : "false") + '">' + k + '</button>').join("") +
+        '</div><span class="cs-cread" title="' + esc(csRuleLine(a.key)) + '">' + esc(csRuleLine(a.key)) + '</span></div>';
+    });
+    html += '</div></div>';
+    // 서식지
+    html += '<div class="sc-sec' + (corridorOn ? "" : " off") + '"><div class="sc-sech">🌿 서식지 광역 지형 ' +
+      '<small>' + (corridorOn ? "최대 연결 타일 수 = 점수 · 상위권 보너스 자동" : "점수 꺼짐 · 끄면 0점 처리") + '</small>' +
+      '<label class="cs-toggle" title="서식지 광역 지형·상위권 점수 ON/OFF"><input type="checkbox" id="csCorridor"' + (corridorOn ? " checked" : "") + '><span class="knob"></span><span class="onoff">' + (corridorOn ? "ON" : "OFF") + '</span></label></div>';
+    CS_HAB.forEach((h, k) => {
+      const sz = d.hab[k] || 0; const bo = corridorOn ? (bon[k] || 0) : 0;
+      html += '<div class="strow"><span class="nm">' + h.icon + ' ' + h.name + '</span>' +
+        '<button type="button" class="stp" data-cshab="' + k + ':-1" aria-label="' + h.name + ' 줄이기">−</button>' +
+        '<input type="number" inputmode="numeric" min="0" max="20" value="' + (sz || "") + '" placeholder="0" data-cshabin="' + k + '" aria-label="' + h.name + ' 최대 연결 수"' + (corridorOn ? "" : " disabled") + '>' +
+        '<button type="button" class="stp" data-cshab="' + k + ':1" aria-label="' + h.name + ' 늘리기">+</button>' +
+        '<span class="pts">' + (corridorOn ? (sz + '점 <span class="bon' + (bo ? "" : " zero") + '">상위 +' + bo + '</span>') : '0점 <span class="bon zero">꺼짐</span>') + '</span></div>';
+    });
+    html += '</div>';
+    // 동물 (선택된 카드 규칙 요약)
+    const cardSummary = variant === "standard" ? CS_ANI.map((a) => a.name + " " + sel[a.key]).join(" · ") : (variant === "family" ? "가족 변형 카드" : "중급 변형 카드");
+    html += '<div class="sc-sec"><div class="sc-sech">🐻 야생동물 점수 <small>' + cardSummary + '</small></div><div class="cs-anigrid">';
     CS_ANI.forEach((a, k) => {
       html += '<div class="cs-acell"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
         '<input type="number" inputmode="numeric" min="0" max="200" value="' + ((d.ani[k] || 0) || "") + '" placeholder="0" data-csani="' + k + '" aria-label="' + a.name + ' 점수"></div>';
@@ -1178,16 +1328,31 @@
       '<input type="number" inputmode="numeric" min="0" max="30" value="' + ((d.pine || 0) || "") + '" placeholder="0" data-cspine="1" aria-label="남은 솔방울 개수">' +
       '<span class="pts">' + (d.pine || 0) + '점</span></div></div>';
     // 합계
-    html += '<div class="sumline"><b>합계 (서식지 ' + (bd.habPts + bd.bonPts) + ' + 동물 ' + bd.aniPts + ' + 솔방울 ' + bd.pine + ')</b><span>' + bd.total + '점</span></div>';
+    html += '<div class="sumline"><b>합계 (서식지 ' + (corridorOn ? (bd.habPts + bd.bonPts) : "0·꺼짐") + ' + 동물 ' + bd.aniPts + ' + 솔방울 ' + bd.pine + ')</b><span>' + bd.total + '점</span></div>';
     $("#csScore").innerHTML = html;
 
+    $$("#csScore [data-csvar]").forEach((b) => b.addEventListener("click", () => {
+      csState.variant = b.dataset.csvar; csSave(); csRender();
+    }));
+    $$("#csScore [data-cscard]").forEach((b) => b.addEventListener("click", () => {
+      if (csVariant() !== "standard") return;
+      const parts = b.dataset.cscard.split(":");
+      csState.cards[parts[0]] = parts[1]; csSave(); csRender();
+    }));
+    const cor = $("#csScore #csCorridor");
+    if (cor) cor.addEventListener("change", () => {
+      csState.corridor = !!cor.checked; csSave(); csRender();
+      toast(csState.corridor ? "서식지 광역 지형 점수를 켰어요" : "서식지 광역 지형 점수를 껐어요 (0점 처리)");
+    });
     $$("#csScore [data-cshab]").forEach((b) => b.addEventListener("click", () => {
+      if (!csCorridorOn()) return;
       const [k, dv] = b.dataset.cshab.split(":").map(Number);
       const cur = csState.data[csState.active].hab[k] || 0;
       csState.data[csState.active].hab[k] = clamp(cur + dv, 0, 20);
       csSave(); csRender();
     }));
     $$("#csScore [data-cshabin]").forEach((inp) => inp.addEventListener("input", () => {
+      if (!csCorridorOn()) return;
       const k = Number(inp.dataset.cshabin);
       csState.data[csState.active].hab[k] = clamp(parseInt(inp.value, 10) || 0, 0, 20);
       csSave(); csRender();
@@ -1219,20 +1384,29 @@
     scWireCount(bar, "cs", csState, () => { csSave(); csRender(); });
     csRender();
     csPhotoApi = wirePhotoPanel("cs", csState, {
-      prompt: CS_PROMPT,
+      prompt: () => csBuildPrompt(),
       apply(json) {
         const d = csState.data[csState.active];
+        const br = (json && json.boardReading) || {};
+        const cor = br.corridors || {};
         const g = (k) => clamp(Math.round(num(json[k], 0)), 0, 200);
-        CS_HAB.forEach((h, i) => { d.hab[i] = clamp(Math.round(num(json[h.key], d.hab[i])), 0, 20); });
+        CS_HAB.forEach((h, i) => {
+          // 판독 근거(boardReading.corridors.<지형>.largest)를 먼저 신뢰하고, 없을 때만 최종 점수 필드를 쓴다.
+          const read = cor[h.key] && cor[h.key].largest;
+          const v = (read != null && isFinite(Number(read))) ? read : json[h.key];
+          d.hab[i] = clamp(Math.round(num(v, d.hab[i])), 0, 20);
+        });
         CS_ANI.forEach((a, i) => { d.ani[i] = g(a.key); });
         d.pine = clamp(Math.round(num(json.pinecones, d.pine)), 0, 30);
         csSave(); csRender();
-        return { note: json.note || "" };
+        const cardTxt = csVariant() === "standard" ? CS_ANI.map((a) => a.name + " " + csSelectedCards()[a.key]).join("·") : (csVariant() === "family" ? "가족 변형" : "중급 변형");
+        return { note: (json.note ? String(json.note) + " · " : "") + "적용 카드 " + cardTxt };
       }
     });
     $("#csNew").addEventListener("click", () => {
       const names = csState.players.slice();
-      csState = csBlank(csState.count); csState.players = names;
+      const variant = csState.variant, cards = csState.cards, corridor = csState.corridor;
+      csState = csBlank(csState.count); csState.players = names; csState.variant = variant; csState.cards = cards; csState.corridor = corridor;
       csSave(); csRender();
       if (csPhotoApi) csPhotoApi.refreshKeyStatus();
       toast("새 게임을 시작했어요. 점수를 모두 지웠어요.");
@@ -1242,7 +1416,7 @@
       for (let i = 0; i < csState.count; i++) {
         const b = info.bd[i];
         rows.push({ name: csName(i), color: pcolor(i), total: b.total,
-          detail: "서식지 " + (b.habPts + b.bonPts) + (b.bonPts ? " (상위 +" + b.bonPts + ")" : "") + " · 동물 " + b.aniPts + " · 솔방울 " + b.pine });
+          detail: (b.corridorOn ? ("서식지 " + (b.habPts + b.bonPts) + (b.bonPts ? " (상위 +" + b.bonPts + ")" : "")) : "서식지 0 (꺼짐)") + " · 동물 " + b.aniPts + " · 솔방울 " + b.pine });
       }
       openRank("캐스캐디아", rows, "점");
     });
