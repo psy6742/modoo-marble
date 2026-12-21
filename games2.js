@@ -26,6 +26,20 @@
 
   function toast(msg) { if (BG.showToast) BG.showToast(msg); }
 
+  /* 계산기 SVG 아이콘 — 점수 입력 제목 앞 주판(🧮) 이모지 대신 (v5) */
+  function calcIconSvg() {
+    return '<svg class="calcico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<rect x="4.5" y="2.5" width="15" height="19" rx="3"/>' +
+      '<rect x="8" y="5.5" width="8" height="4" rx="1" fill="currentColor" stroke="none"/>' +
+      '<circle cx="8.7" cy="13.2" r="1.05" fill="currentColor" stroke="none"/>' +
+      '<circle cx="12" cy="13.2" r="1.05" fill="currentColor" stroke="none"/>' +
+      '<circle cx="15.3" cy="13.2" r="1.05" fill="currentColor" stroke="none"/>' +
+      '<circle cx="8.7" cy="17.2" r="1.05" fill="currentColor" stroke="none"/>' +
+      '<circle cx="12" cy="17.2" r="1.05" fill="currentColor" stroke="none"/>' +
+      '<circle cx="15.3" cy="17.2" r="1.05" fill="currentColor" stroke="none"/>' +
+      '</svg>';
+  }
+
   /* =========================================================
      공용: 순위 발표 모달 · 3단계 고민 확인 모달
      ========================================================= */
@@ -86,42 +100,45 @@
     el.classList.add("open");
   }
 
-  /* ---------- 3단계 정답 확인(고민 확인) 모달 ---------- */
-  let stage3Cb = null;
-  function ensureStage3() {
-    let el = document.getElementById("ovStage3");
+  /* ---------- 힌트 확인(고민 확인) 모달 — 💡 힌트를 누를 때마다 뜨는 확인 팝업 (v5) ---------- */
+  let hintCheckCb = null;
+  function ensureHintCheck() {
+    let el = document.getElementById("ovHintCheck");
     if (el) return el;
     el = document.createElement("div");
     el.className = "hg-overlay";
-    el.id = "ovStage3";
+    el.id = "ovHintCheck";
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.innerHTML =
       '<div class="hg-modal check-modal">' +
-        '<div class="hg-mhead"><h3>💬 고민 확인</h3><button class="hg-x" id="s3x" type="button" aria-label="닫기">✕</button></div>' +
+        '<div class="hg-mhead"><h3>💬 고민 확인</h3><button class="hg-x" id="hcX" type="button" aria-label="닫기">✕</button></div>' +
         '<div class="check-body">' +
           '<div class="check-emoji" aria-hidden="true">🤔</div>' +
-          '<h3>정말 3단계 정답을 볼까요?</h3>' +
-          '<p id="s3msg">한 번 더 고민해 보면 스스로 풀 수 있을지도 몰라요.<br>힌트는 1단계 → 2단계 → 3단계 순서로 열려요.</p>' +
-          '<span class="check-note" id="s3note">3단계 · 정답 보기</span>' +
+          '<h3 id="hcTitle">충분히 고민해 보았나요? 힌트를 볼까요?</h3>' +
+          '<p id="hcMsg">확인을 누르면 정답 조각을 1조각씩 순서대로 공개해요.</p>' +
+          '<span class="check-note" id="hcNote">힌트 · 1조각 공개</span>' +
         '</div>' +
         '<div class="check-foot">' +
-          '<button class="check-btn think" type="button" id="s3think">한 번 더 생각해 볼게요</button>' +
-          '<button class="check-btn" type="button" id="s3ans">3단계 정답 보기</button>' +
+          '<button class="check-btn think" type="button" id="hcThink">한 번 더 생각해 볼게요</button>' +
+          '<button class="check-btn" type="button" id="hcAns">힌트 보기</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(el);
     const close = () => el.classList.remove("open");
     el.addEventListener("click", (e) => { if (e.target === el) close(); });
-    $("#s3x", el).addEventListener("click", close);
-    $("#s3think", el).addEventListener("click", () => { close(); if (stage3Cb) stage3Cb(false); });
-    $("#s3ans", el).addEventListener("click", () => { close(); if (stage3Cb) stage3Cb(true); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && el.classList.contains("open")) close(); });
+    $("#hcX", el).addEventListener("click", close);
+    $("#hcThink", el).addEventListener("click", () => { close(); if (hintCheckCb) hintCheckCb(false); });
+    $("#hcAns", el).addEventListener("click", () => { close(); if (hintCheckCb) hintCheckCb(true); });
     return el;
   }
-  function askStage3(msg, cb) {
-    const el = ensureStage3();
-    if (msg) $("#s3msg", el).innerHTML = msg;
-    stage3Cb = cb;
+  function askHintCheck(msg, note, cb) {
+    const el = ensureHintCheck();
+    $("#hcTitle", el).textContent = "충분히 고민해 보았나요? 힌트를 볼까요?";
+    if (msg) $("#hcMsg", el).innerHTML = msg;
+    if (note) $("#hcNote", el).textContent = note;
+    hintCheckCb = cb;
     el.classList.add("open");
   }
 
@@ -176,8 +193,9 @@
     try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
   }
 
-  /* ---------- Gemini 모델 선택 (기본 3.5-flash-lite + 자동 폴백) ---------- */
-  const GEMINI_MODEL_PRIMARY = "gemini-3.5-flash-lite";
+  /* ---------- Gemini 모델 선택 (2.5-pro → 2.5-flash → 2.5-flash-lite 순위 + 자동 폴백) ---------- */
+  // 무료 키로 호출 가능한 상위 모델부터 차례로 시도하고, 한도 초과·오류가 나면 다음 모델로 넘어간다.
+  const GEMINI_MODEL_CHAIN = ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
   let geminiResolvedModel = "";
   let geminiModelCache = { key: "", models: null };
 
@@ -271,10 +289,13 @@
         return null;
       }
     }
-    // 1) 이미 성공한 모델이 있으면 먼저, 없으면 기본 모델(gemini-3.5-flash-lite)
-    if (geminiResolvedModel) { const j = await tryModel(geminiResolvedModel); if (j) return j; }
-    { const j = await tryModel(GEMINI_MODEL_PRIMARY); if (j) return j; }
-    // 2) 기본 모델이 실패하면 v1beta/models 목록에서 최신 flash(vision) 모델을 골라 차례로 재시도
+    // 1) 무료 키로 쓸 수 있는 모델을 gemini-2.5-pro → gemini-2.5-flash → gemini-2.5-flash-lite 순서로 시도
+    //    (상위 모델의 한도 초과·오류 시 다음 모델로 자동 폴백)
+    for (let i = 0; i < GEMINI_MODEL_CHAIN.length; i++) {
+      const j = await tryModel(GEMINI_MODEL_CHAIN[i]);
+      if (j) return j;
+    }
+    // 2) 세 모델이 모두 실패하면 v1beta/models 목록에서 최신 flash(vision) 모델을 골라 차례로 재시도
     let candidates = [];
     try {
       const models = await listGeminiModels(key);
@@ -1037,7 +1058,8 @@
       const f = file.files && file.files[0]; if (!f) return;
       try {
         setStatus("사진을 준비하고 있어요…", "");
-        const img = await compressImage(f, 1280, 0.82);
+        // 사진 선명도를 위해 과도하게 줄이지 않는다 (긴 변 2048px · 품질 0.92)
+        const img = await compressImage(f, 2048, 0.92);
         st.photo = img; showPhoto();
         setStatus("🖼️ 사진이 준비됐어요. <b>[🤖 AI로 점수 읽기]</b>를 누르면 AI가 읽어요. (인물이 나오면 가려도 괜찮아요)", "ok");
       } catch (e) { setStatus("❌ " + esc(e.message || "사진을 준비하지 못했어요."), "err"); }
@@ -1224,23 +1246,32 @@
   }
 
   /* 캐스캐디아 사진 판독 프롬프트 — 선택된 점수 카드·광역 지형 스위치를 반영해 호출 때마다 만든다.
-     핵심: 서식지 광역 지형은 '변과 변으로 맞닿은 같은 지형'의 단일 연결 덩어리 중 가장 큰 하나의 타일 수만 센다(떨어진 타일 합산 금지).
-     동물은 토큰 위치·인접 관계를 먼저 읽은 뒤 선택된 카드 규칙으로 계산한다. */
+     핵심: 단계별로 (0) 모든 타일을 위→아래, 좌→우로 번호 매긴 tiles 목록을 먼저 뽑고
+           (1) 그 tiles 목록을 근거로 변과 변이 직접 맞닿은 최대 단일 연결 덩어리(corridors.<지형>.largest)만 세고
+           (2) 같은 tiles 목록에서 동물 토큰 위치·인접을 읽어 선택된 카드 규칙으로 계산한다. */
   function csBuildPrompt() {
     const sel = csSelectedCards();
     const variant = csVariant();
     const lines = [];
-    lines.push("너는 보드게임 '캐스캐디아(Cascadia)'의 최종 점수 계산을 돕는 도우미야. 사진은 한 플레이어의 생태계(개인 서식지 타일판)와 그 위의 동물 토큰·남은 솔방울이다. 사진에 동물 점수 카드는 없어도 되고, 카드가 안 보인다고 0점 처리하지 마라. 아래에서 선택된 카드 규칙으로 판 위의 동물 토큰 배치를 직접 세어 계산해라.");
+    lines.push("너는 보드게임 '캐스캐디아(Cascadia)'의 최종 점수 계산을 돕는 도우미야. 사진은 한 플레이어의 생태계(개인 서식지 타일판)와 그 위의 동물 토큰·남은 솔방울이다. 사진에 동물 점수 카드는 없어도 되고, 카드가 안 보인다고 0점 처리하지 마라.");
+    lines.push("반드시 아래 [0단계] → [1단계] → [2단계] → [3단계] → [4단계] 순서대로 처리하고, 각 단계의 결과를 JSON에 모두 적어라. 뒤 단계의 모든 계산은 앞 단계에서 적은 tiles 목록을 근거로만 해라.");
     lines.push("");
-    lines.push("[1] 서식지 광역 지형 (가장 중요한 규칙)");
-    lines.push("- 5가지 지형: 산악(mountain·산), 삼림(forest·숲), 초원(meadow), 습지(wetland), 하천(river·강). 서식지 타일은 육각형이고 1~2가지 지형이 나뉘어 그려져 있다.");
-    lines.push("- 각 지형마다 '광역 지형(connected corridor)'은 같은 지형이 변(edge)과 변으로 직접 맞닿아 이어진 하나의 단일 덩어리다.");
-    lines.push("- 두 타일이 연결되는 조건: 두 육각 타일이 변을 공유하고, 그 맞닿은 변에서 양쪽 모두 같은 지형일 때만 연결이다. 두 지형이 섞인 타일은 해당 지형이 그려진 반쪽 변이 이웃 타일의 같은 지형 반쪽 변과 맞닿아야만 연결로 인정한다. 꼭짓점만 닿았거나, 맞닿은 변의 반대쪽에 다른 지형이 있으면 연결이 아니다.");
-    lines.push("- 반드시 지형별로 '가장 큰 단일 덩어리 하나'의 타일 개수만 세라. 판에 떨어져 있는 같은 지형 타일들을 절대 합산하지 마라. 판 전체의 해당 지형 타일 총합도 절대 쓰지 마라.");
-    lines.push("- 각 지형의 최대 덩어리 크기는 보통 1~8칸 수준이다. 연결이 끊긴 작은 덩어리들은 groups에 크기 목록으로만 적고, 점수에는 가장 큰 덩어리(largest) 하나만 쓴다.");
-    lines.push("- 판독 순서: 먼저 각 지형의 연결 덩어리 크기 목록(groups)과 가장 큰 덩어리(largest), 어디가 어떻게 이어졌는지(evidence)를 boardReading.corridors에 적은 뒤, mountain/forest/meadow/wetland/river 값에 largest를 그대로 넣어라.");
+    lines.push("[0단계] 모든 서식지 타일 번호 매기기 → tiles 목록 (모든 계산의 유일한 근거)");
+    lines.push("- 판 위의 서식지 타일(육각형)을 하나도 빠뜨리지 말고, 화면의 위 → 아래, 같은 줄에서는 왼 → 오른쪽 순서로 1번부터 번호를 매겨라.");
+    lines.push("- tiles 배열의 각 항목: {\"id\":번호, \"row\":줄(맨 위 0부터), \"col\":그 줄의 왼쪽부터 순서(0부터), \"habitats\":[\"…\"], \"animal\":null 또는 \"bear\"|\"elk\"|\"salmon\"|\"hawk\"|\"fox\"}.");
+    lines.push("- habitats는 그 타일에 그려진 지형 1~2종을 mountain(산악), forest(삼림), meadow(초원), wetland(습지), river(하천) 중에서 적는다. 두 지형이 섞인 타일은 둘 다 적는다.");
+    lines.push("- animal은 그 타일 위에 놓인 동물 토큰 1마리(없으면 null). 동물 이름은 반드시 영어 키 bear(곰)·elk(엘크)·salmon(연어)·hawk(매)·fox(여우)로 적는다.");
+    lines.push("- row·col은 사진에서 본 육각 타일판의 줄·칸을 그대로 옮긴 근사값이면 된다. 번호 순서(위→아래, 좌→우)만 지키면 된다.");
     lines.push("");
-    lines.push("[2] 야생동물 점수 카드 규칙 — " + (variant === "standard" ? "표준(동물별 카드 선택)" : (variant === "family" ? "가족 변형(초심자) 카드" : "중급 변형 카드")));
+    lines.push("[1단계] 서식지 광역 지형 — tiles 목록으로만 계산");
+    lines.push("- 5가지 지형: 산악(mountain·산), 삼림(forest·숲), 초원(meadow), 습지(wetland), 하천(river·강).");
+    lines.push("- 각 지형의 '광역 지형(connected corridor)'은 tiles 목록에서 같은 지형이 있는 타일들이 변(edge)과 변으로 직접 맞닿아 이어진 하나의 단일 덩어리다.");
+    lines.push("- 연결 판정: 두 타일이 육각형 이웃(변을 공유)이고, 그 맞닿은 변에서 양쪽 모두 같은 지형일 때만 연결이다. 두 지형이 섞인 타일은 해당 지형이 그려진 반쪽 변이 이웃 타일의 같은 지형 반쪽 변과 맞닿아야만 연결로 인정한다. 꼭짓점만 닿았거나, 맞닿은 변의 반대쪽에 다른 지형이 있으면 연결이 아니다.");
+    lines.push("- tiles 목록의 이웃 관계를 따라 지형별로 연결 덩어리(component)를 모두 만들고, 각 덩어리의 타일 수를 groups에 큰 순서로 적어라. largest는 그중 가장 큰 단일 덩어리 하나의 타일 수다.");
+    lines.push("- 판에 떨어져 있는 같은 지형 타일들을 절대 합산하지 마라. 판 전체의 해당 지형 타일 총합도 절대 쓰지 마라. largest는 보통 1~8칸 수준이다.");
+    lines.push("- boardReading.corridors.<지형>에 {\"groups\":[덩어리 크기들], \"largest\":최대 단일 덩어리 크기, \"tiles\":[그 최대 덩어리의 타일 id들], \"evidence\":\"근거\"}를 적고, mountain~river 최종 점수 필드에는 largest를 그대로 넣어라.");
+    lines.push("");
+    lines.push("[2단계] 야생동물 점수 카드 규칙 — " + (variant === "standard" ? "표준(동물별 카드 선택)" : (variant === "family" ? "가족 변형(초심자) 카드" : "중급 변형 카드")));
     lines.push(CS_ANIMAL_RULES.common);
     if (variant === "family") {
       lines.push("- 이번 게임은 '가족 변형(초심자용)' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관, 서로 다른 무리는 맞닿을 수 없고 맞닿으면 한 무리) 크기별 점수 — 1마리 무리 2점, 2마리 무리 5점, 3마리 이상 무리 9점.");
@@ -1254,15 +1285,16 @@
       });
     }
     lines.push("");
-    lines.push("[3] 동물 토큰을 읽는 순서");
-    lines.push("- 먼저 판 위의 모든 동물 토큰(곰 bear, 엘크 elk, 연어 salmon, 매 hawk, 여우 fox)의 위치와, 서로 변으로 맞닿은(인접) 관계·가시선(직선) 관계를 읽어 boardReading.animals에 적어라(동물별 마릿수·무리 크기 목록·간단한 근거).");
-    lines.push("- 그 다음에 각 동물에 대해 선택된 카드 규칙을 적용해 점수를 합산해라. 무리·가시선·인접 여부는 반드시 토큰이 놓인 서식지 타일의 육각 칸 위치를 기준으로 판단한다.");
+    lines.push("[3단계] 동물 토큰 읽기와 점수 계산 — tiles 목록으로만");
+    lines.push("- tiles 목록에서 animal이 null이 아닌 항목을 모아 동물별 토큰 위치(tile id)를 먼저 적어라: boardReading.animals.<동물> = {\"tiles\":[타일 id들], \"count\":마릿수, \"groups\":[무리 크기들], \"evidence\":\"근거\"}.");
+    lines.push("- '변으로 맞닿음(인접)'은 tiles의 row·col을 육각 격자로 보고 두 타일이 변을 공유(육각 이웃)하는지로 판단한다. 꼭짓점만 닿은 것은 인접이 아니다. 가시선(직선)은 같은 줄이나 대각선 방향으로 타일 중심을 잇는 일직선이다.");
+    lines.push("- 그 다음에 각 동물에 대해 [2단계]에서 고른 카드 규칙을 적용해 점수를 계산하고 bear~fox 필드에 정수를 넣어라. tiles 목록과 최종 점수가 서로 모순되면 안 된다.");
     lines.push("");
-    lines.push("[4] 솔방울: 사용하지 않고 남은 솔방울 개수(사진에 보이는 것, 없으면 0)를 pinecones에 적어라.");
+    lines.push("[4단계] 솔방울: 사용하지 않고 남은 솔방울 개수(사진에 보이는 것, 없으면 0)를 pinecones에 적어라.");
     lines.push("");
     lines.push("결과는 아래 구조의 JSON 하나로만 답해라(설명 문장 금지, 모든 점수는 정수):");
-    lines.push('{"boardReading":{"corridors":{"mountain":{"groups":[0],"largest":0,"evidence":"..."},"forest":{"groups":[0],"largest":0,"evidence":"..."},"meadow":{"groups":[0],"largest":0,"evidence":"..."},"wetland":{"groups":[0],"largest":0,"evidence":"..."},"river":{"groups":[0],"largest":0,"evidence":"..."}},"animals":{"bear":{"count":0,"groups":[0],"evidence":"..."},"elk":{"count":0,"groups":[0],"evidence":"..."},"salmon":{"count":0,"groups":[0],"evidence":"..."},"hawk":{"count":0,"groups":[0],"evidence":"..."},"fox":{"count":0,"groups":[0],"evidence":"..."}},"pinecones":0},"mountain":0,"forest":0,"meadow":0,"wetland":0,"river":0,"bear":0,"elk":0,"salmon":0,"hawk":0,"fox":0,"pinecones":0,"note":"짧은 한국어 메모"}');
-    lines.push("boardReading의 각 지형 largest는 [1]의 규칙대로 가장 큰 단일 연결 덩어리의 타일 수만 적고, 최종 점수 필드(mountain~river)도 largest와 같아야 한다. 동물 점수 필드(bear~fox)는 [2]의 선택된 카드 규칙으로 계산한 점수다.");
+    lines.push('{"tiles":[{"id":1,"row":0,"col":0,"habitats":["forest","river"],"animal":"bear"}],"boardReading":{"corridors":{"mountain":{"groups":[0],"largest":0,"tiles":[],"evidence":"..."},"forest":{"groups":[0],"largest":0,"tiles":[],"evidence":"..."},"meadow":{"groups":[0],"largest":0,"tiles":[],"evidence":"..."},"wetland":{"groups":[0],"largest":0,"tiles":[],"evidence":"..."},"river":{"groups":[0],"largest":0,"tiles":[],"evidence":"..."}},"animals":{"bear":{"tiles":[],"count":0,"groups":[0],"evidence":"..."},"elk":{"tiles":[],"count":0,"groups":[0],"evidence":"..."},"salmon":{"tiles":[],"count":0,"groups":[0],"evidence":"..."},"hawk":{"tiles":[],"count":0,"groups":[0],"evidence":"..."},"fox":{"tiles":[],"count":0,"groups":[0],"evidence":"..."}},"pinecones":0},"mountain":0,"forest":0,"meadow":0,"wetland":0,"river":0,"bear":0,"elk":0,"salmon":0,"hawk":0,"fox":0,"pinecones":0,"note":"짧은 한국어 메모"}');
+    lines.push("tiles에는 사진에 보이는 모든 서식지 타일을 위→아래, 좌→우 순서로 번호 매겨 빠짐없이 적어라. boardReading.corridors의 largest와 최종 점수 필드(mountain~river)는 같아야 하고, 동물 점수(bear~fox)는 [2단계]에서 선택된 카드 규칙으로 tiles의 토큰 배치를 세어 계산해라.");
     return lines.join("\n");
   }
 
@@ -1276,6 +1308,32 @@
     return c + " · " + (CS_CARD_SHORT[key][c] || "");
   }
 
+  function csHabPtsHtml(sz, bo, corridorOn) {
+    if (!corridorOn) return '0점 <span class="bon zero">꺼짐</span>';
+    return sz + '점 <span class="bon' + (bo ? "" : " zero") + '">상위 +' + bo + '</span>';
+  }
+  function csSumlineHtml(bd) {
+    return '<b>합계 (서식지 ' + (bd.corridorOn ? (bd.habPts + bd.bonPts) : "0·꺼짐") + ' + 동물 ' + bd.aniPts + ' + 솔방울 ' + bd.pine + ')</b><span>' + bd.total + '점</span>';
+  }
+  /* 점수 입력 중에는 패널 전체(#csScore)를 innerHTML로 다시 그리지 않고
+     합계·보너스 글자만 부분 갱신한다 → <input> 포커스가 절대 풀리지 않는다. */
+  function csUpdateLive() {
+    const info = csTotals();
+    const i = csState.active;
+    const d = csState.data[i];
+    const bon = info.bonuses[i] || [0, 0, 0, 0, 0];
+    const corridorOn = csCorridorOn();
+    CS_HAB.forEach((h, k) => {
+      const el = document.querySelector('#csScore [data-cshabpts="' + k + '"]');
+      if (el) el.innerHTML = csHabPtsHtml(d.hab[k] || 0, corridorOn ? (bon[k] || 0) : 0, corridorOn);
+    });
+    const pinePts = document.querySelector('#csScore [data-cspinepts]');
+    if (pinePts) pinePts.textContent = (d.pine || 0) + '점';
+    const sl = document.querySelector('#csScore [data-cssum]');
+    if (sl) sl.innerHTML = csSumlineHtml(info.bd[i]);
+    scUpdateTotals("cs", info.totals);
+  }
+
   function csRender() {
     scPaintCount("cs", csState);
     const info = csTotals();
@@ -1286,14 +1344,13 @@
     const corridorOn = csCorridorOn();
     const variant = csVariant();
     const sel = csSelectedCards();
+    const who = $("#csWho"); if (who) who.textContent = csName(i);
     let html = "";
-    // 0) 야생동물 점수 카드 선택 (A·B·C·D / 가족·중급 변형)
-    html += '<div class="sc-sec"><div class="sc-sech">🃏 야생동물 점수 카드 <small>이번 게임에 펼친 카드를 골라 두면 AI가 그 규칙으로 계산해요</small></div><div class="cs-cards">';
-    html += '<div class="cs-variant"><span class="vl">변형</span>';
-    CS_VARIANTS.forEach((v) => {
-      html += '<button type="button" data-csvar="' + v.key + '" class="' + (variant === v.key ? "on" : "") + '" title="' + esc(v.tip) + '">' + esc(v.name) + '</button>';
-    });
-    html += '</div>';
+    // 0) 야생동물 점수 카드 선택 (A·B·C·D / 가족·중급 변형) — 헤더 한 줄에 변형 버튼 포함
+    html += '<div class="sc-sec cs-cardsec"><div class="sc-sech">🃏 야생동물 점수 카드' +
+      '<span class="cs-variant" role="group" aria-label="점수 카드 변형">' +
+      CS_VARIANTS.map((v) => '<button type="button" data-csvar="' + v.key + '" class="' + (variant === v.key ? "on" : "") + '" title="' + esc(v.tip) + '">' + esc(v.name) + '</button>').join("") +
+      '</span></div><div class="cs-cards">';
     CS_ANI.forEach((a) => {
       html += '<div class="cs-crow' + (variant !== "standard" ? " var" : "") + '"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
         '<div class="cs-cseg" role="group" aria-label="' + a.name + ' 점수 카드">' +
@@ -1311,24 +1368,22 @@
         '<button type="button" class="stp" data-cshab="' + k + ':-1" aria-label="' + h.name + ' 줄이기">−</button>' +
         '<input type="number" inputmode="numeric" min="0" max="20" value="' + (sz || "") + '" placeholder="0" data-cshabin="' + k + '" aria-label="' + h.name + ' 최대 연결 수"' + (corridorOn ? "" : " disabled") + '>' +
         '<button type="button" class="stp" data-cshab="' + k + ':1" aria-label="' + h.name + ' 늘리기">+</button>' +
-        '<span class="pts">' + (corridorOn ? (sz + '점 <span class="bon' + (bo ? "" : " zero") + '">상위 +' + bo + '</span>') : '0점 <span class="bon zero">꺼짐</span>') + '</span></div>';
+        '<span class="pts" data-cshabpts="' + k + '">' + csHabPtsHtml(sz, bo, corridorOn) + '</span></div>';
     });
     html += '</div>';
-    // 동물 (선택된 카드 규칙 요약)
+    // 동물 (선택된 카드 규칙 요약) + 솔방울
     const cardSummary = variant === "standard" ? CS_ANI.map((a) => a.name + " " + sel[a.key]).join(" · ") : (variant === "family" ? "가족 변형 카드" : "중급 변형 카드");
     html += '<div class="sc-sec"><div class="sc-sech">🐻 야생동물 점수 <small>' + cardSummary + '</small></div><div class="cs-anigrid">';
     CS_ANI.forEach((a, k) => {
       html += '<div class="cs-acell"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
         '<input type="number" inputmode="numeric" min="0" max="200" value="' + ((d.ani[k] || 0) || "") + '" placeholder="0" data-csani="' + k + '" aria-label="' + a.name + ' 점수"></div>';
     });
-    html += '</div></div>';
-    // 솔방울
-    html += '<div class="sc-sec"><div class="sc-sech">🌰 솔방울 <small>남은 개수 1개당 1점</small></div>' +
-      '<div class="strow" style="grid-template-columns:116px 102px minmax(0,1fr);"><span class="nm">🌰 남은 솔방울</span>' +
+    html += '</div>' +
+      '<div class="strow cs-pinerow"><span class="nm">🌰 남은 솔방울</span>' +
       '<input type="number" inputmode="numeric" min="0" max="30" value="' + ((d.pine || 0) || "") + '" placeholder="0" data-cspine="1" aria-label="남은 솔방울 개수">' +
-      '<span class="pts">' + (d.pine || 0) + '점</span></div></div>';
+      '<span class="pts" data-cspinepts>' + (d.pine || 0) + '점 <small style="font-size:9.5px;color:#8fa0b8;font-weight:800;">1개당 1점</small></span></div></div>';
     // 합계
-    html += '<div class="sumline"><b>합계 (서식지 ' + (corridorOn ? (bd.habPts + bd.bonPts) : "0·꺼짐") + ' + 동물 ' + bd.aniPts + ' + 솔방울 ' + bd.pine + ')</b><span>' + bd.total + '점</span></div>';
+    html += '<div class="sumline" data-cssum>' + csSumlineHtml(bd) + '</div>';
     $("#csScore").innerHTML = html;
 
     $$("#csScore [data-csvar]").forEach((b) => b.addEventListener("click", () => {
@@ -1351,21 +1406,22 @@
       csState.data[csState.active].hab[k] = clamp(cur + dv, 0, 20);
       csSave(); csRender();
     }));
+    // 입력(input)은 부분 갱신만 → 포커스 유지
     $$("#csScore [data-cshabin]").forEach((inp) => inp.addEventListener("input", () => {
       if (!csCorridorOn()) return;
       const k = Number(inp.dataset.cshabin);
       csState.data[csState.active].hab[k] = clamp(parseInt(inp.value, 10) || 0, 0, 20);
-      csSave(); csRender();
+      csSave(); csUpdateLive();
     }));
     $$("#csScore [data-csani]").forEach((inp) => inp.addEventListener("input", () => {
       const k = Number(inp.dataset.csani);
       csState.data[csState.active].ani[k] = clamp(parseInt(inp.value, 10) || 0, 0, 200);
-      csSave(); csRender();
+      csSave(); csUpdateLive();
     }));
     const pi = $("#csScore [data-cspine]");
     if (pi) pi.addEventListener("input", () => {
       csState.data[csState.active].pine = clamp(parseInt(pi.value, 10) || 0, 0, 30);
-      csSave(); csRender();
+      csSave(); csUpdateLive();
     });
   }
 
@@ -1375,7 +1431,7 @@
       '<div class="sc-app">' +
         scStripHtml("cs") +
         '<div class="sc-main">' +
-          '<div class="sc-panel"><div class="phead"><h2>🧮 점수 입력 <span style="margin-left:6px;font-size:11px;font-weight:800;color:#8fa0b8;" id="csWho"></span></h2>' +
+          '<div class="sc-panel"><div class="phead"><h2>' + calcIconSvg() + '점수 입력 <span style="margin-left:6px;font-size:11px;font-weight:800;color:#8fa0b8;" id="csWho"></span></h2>' +
             '<span style="margin-left:auto;display:flex;gap:6px;"><button class="gmini" id="csNew" type="button">🔄 새 게임</button><button class="gmini rank" id="csRank" type="button">🏆 순위</button></span></div>' +
             '<div class="sc-body" id="csScore"></div></div>' +
           photoPanelHtml("cs") +
@@ -1400,7 +1456,8 @@
         d.pine = clamp(Math.round(num(json.pinecones, d.pine)), 0, 30);
         csSave(); csRender();
         const cardTxt = csVariant() === "standard" ? CS_ANI.map((a) => a.name + " " + csSelectedCards()[a.key]).join("·") : (csVariant() === "family" ? "가족 변형" : "중급 변형");
-        return { note: (json.note ? String(json.note) + " · " : "") + "적용 카드 " + cardTxt };
+        const tileN = Array.isArray(json.tiles) ? "타일 " + json.tiles.length + "개 판독 · " : "";
+        return { note: tileN + (json.note ? String(json.note) + " · " : "") + "적용 카드 " + cardTxt };
       }
     });
     $("#csNew").addEventListener("click", () => {
@@ -1427,9 +1484,12 @@
   const TTR_ID = "woori-bg-ttr.v1";
   let ttrState = null;
 
+  function ttrSum(arr) { return (arr || []).reduce((a, b) => a + (Number(b) || 0), 0); }
+  function ttrSyncTickets(d) { d.ticketsDone = ttrSum(d.doneList); d.ticketsFail = ttrSum(d.failList); }
+
   function ttrBlank(count) {
     const st = scBlank(count || 3);
-    st.data = [0, 1, 2, 3].map(() => ({ routes: [0, 0, 0, 0, 0, 0], ticketsDone: 0, ticketsFail: 0, stations: 0, express: false }));
+    st.data = [0, 1, 2, 3].map(() => ({ routes: [0, 0, 0, 0, 0, 0], ticketsDone: 0, ticketsFail: 0, doneList: [], failList: [], stations: 0, express: false }));
     return st;
   }
   function ttrLoad() {
@@ -1440,18 +1500,31 @@
       st.active = clamp(parseInt(d.active, 10) || 0, 0, 3);
       if (Array.isArray(d.players) && d.players.length === 4) st.players = d.players.map((p, i) => ({ name: p && p.name ? String(p.name).slice(0, 10) : "플레이어 " + (i + 1) }));
       if (Array.isArray(d.data) && d.data.length === 4) {
-        st.data = d.data.map((x) => ({
-          routes: TTR_LENS.map((_, i) => clamp(parseInt(x && x.routes && x.routes[i], 10) || 0, 0, 20)),
-          ticketsDone: Math.max(0, parseInt(x && x.ticketsDone, 10) || 0),
-          ticketsFail: Math.max(0, parseInt(x && x.ticketsFail, 10) || 0),
-          stations: clamp(parseInt(x && x.stations, 10) || 0, 0, 3),
-          express: !!(x && x.express)
-        }));
+        st.data = d.data.map((x) => {
+          const routes = TTR_LENS.map((_, i) => clamp(parseInt(x && x.routes && x.routes[i], 10) || 0, 0, 20));
+          // 개별 티켓 목록(doneList·failList)을 저장한다. 이전 저장값의 합계 숫자는 목록 1개로 옮겨 보존한다.
+          const toList = (arr, fallback) => {
+            if (Array.isArray(arr)) return arr.map((v) => Math.max(0, Math.round(Number(v) || 0))).filter((v) => v > 0).slice(0, 30);
+            const f = Math.max(0, Math.round(Number(fallback) || 0));
+            return f > 0 ? [f] : [];
+          };
+          const doneList = toList(x && x.doneList, x && x.ticketsDone);
+          const failList = toList(x && x.failList, x && x.ticketsFail);
+          return {
+            routes: routes, doneList: doneList, failList: failList,
+            ticketsDone: ttrSum(doneList), ticketsFail: ttrSum(failList),
+            stations: clamp(parseInt(x && x.stations, 10) || 0, 0, 3),
+            express: !!(x && x.express)
+          };
+        });
       }
     }
     return st;
   }
-  function ttrSave() { LS.set(TTR_ID, { count: ttrState.count, active: ttrState.active, players: ttrState.players, data: ttrState.data }); }
+  function ttrSave() {
+    const data = ttrState.data.map((d) => ({ routes: d.routes, doneList: d.doneList, failList: d.failList, ticketsDone: d.ticketsDone, ticketsFail: d.ticketsFail, stations: d.stations, express: d.express }));
+    LS.set(TTR_ID, { count: ttrState.count, active: ttrState.active, players: ttrState.players, data: data });
+  }
   const ttrName = (i) => (ttrState.players[i] && ttrState.players[i].name) || ("플레이어 " + (i + 1));
   function ttrBreakdown(i) {
     const d = ttrState.data[i];
@@ -1469,13 +1542,60 @@
   }
 
   const TTR_PROMPT =
-    "너는 보드게임 '티켓 투 라이드 유럽(Ticket to Ride Europe)'의 최종 점수 계산을 돕는 도우미야. 사진은 한 플레이어의 게임판과 목적지 카드·기차역이다.\n" +
-    "티켓 투 라이드 유럽의 노선 점수는 1칸=1점, 2칸=2점, 3칸=4점, 4칸=7점, 6칸=15점, 8칸=21점이고, 완료한 목적지 티켓은 +점수, 실패한 목적지 티켓은 -점수, 사용하지 않은 기차역은 개당 +4점, 가장 긴 노선의 유럽 특급 보너스는 +10점이다.\n" +
-    "사진에서 읽은 값을 아래 키만 가진 JSON 하나로만 답해라(설명 문장 금지): " +
-    '{"len1":0,"len2":0,"len3":0,"len4":0,"len6":0,"len8":0,"ticketsDone":0,"ticketsFail":0,"stationsUnused":0,"europeanExpress":false,"note":"짧은 한국어 메모"}\n' +
-    "len1~len8은 플레이어가 연결한 해당 길이의 노선 개수, ticketsDone은 완료한 목적지 카드 점수 합(양수), ticketsFail은 완료하지 못한 목적지 카드 점수 합(양수로), stationsUnused는 건설하지 않은 기차역 수(0~3)다.";
+    "너는 보드게임 '티켓 투 라이드 유럽(Ticket to Ride Europe)'의 최종 점수 계산을 돕는 도우미야. 사진은 한 플레이어의 게임판(내 색 기차가 놓인 노선과 기차역)과 목적지 티켓 카드다.\n" +
+    "티켓 투 라이드 유럽의 노선 점수는 1칸=1점, 2칸=2점, 3칸=4점, 4칸=7점, 6칸=15점, 8칸=21점이고(5칸·7칸 노선은 없다), 완료한 목적지 티켓은 +점수, 실패한 목적지 티켓은 -점수, 사용하지 않은 기차역은 개당 +4점, 가장 긴 노선의 유럽 특급 보너스는 +10점이다.\n" +
+    "반드시 아래 [1단계] → [2단계] → [3단계] → [4단계] 순서대로 읽고, 각 단계의 결과를 JSON에 모두 적어라.\n" +
+    "[1단계] 기차 노선 읽기 — 내 색 기차가 놓인 노선을 하나씩 찾아 색깔과 칸 수를 읽어 routes 배열에 {\"color\":\"색 이름\", \"length\":칸 수}로 적어라(회색 노선·터널·페리 포함, 칸 수는 노선 칸 수 그대로). 칸 수는 1·2·3·4·6·8 중 하나다. 그 다음 칸 수별 노선 개수를 세어 len1·len2·len3·len4·len6·len8에 적어라.\n" +
+    "[2단계] 기차역 읽기 — 내가 놓은 기차역 수를 세고, 건설하지 않고 남은 기차역 수(0~3)를 stationsUnused에 적어라.\n" +
+    "[3단계] 가장 긴 경로 — 내 노선이 끊기지 않고 이어진 가장 긴 연속 경로의 칸 수를 longestRoute에 적고, 유럽 특급 보너스(+10점)를 받을 수 있으면 europeanExpress를 true로 적어라.\n" +
+    "[4단계] 목적지 티켓 카드 읽기 — 사진에 보이는 목적지 티켓 카드를 한 장씩 모두 읽어, 카드에 적힌 점수를 완료한 카드는 ticketsCompleted 배열에, 완료하지 못한 카드는 ticketsFailed 배열에 각각 숫자 하나로 적어라(예: ticketsCompleted [12, 8, 15], ticketsFailed [7]). 카드가 여러 장이면 한 장도 빠뜨리지 마라. ticketsDone은 ticketsCompleted의 합, ticketsFail은 ticketsFailed의 합(양수)으로 적어라. 완료/미완료 구분이 사진만으로 확실하지 않으면 게임판에서 두 도시가 내 노선으로 이어져 있는지로 판단해라.\n" +
+    "결과는 아래 구조의 JSON 하나로만 답해라(설명 문장 금지): " +
+    '{"routes":[{"color":"red","length":3}],"len1":0,"len2":0,"len3":0,"len4":0,"len6":0,"len8":0,"longestRoute":0,"ticketsCompleted":[12,8,15],"ticketsFailed":[7],"ticketsDone":35,"ticketsFail":7,"stationsUnused":0,"europeanExpress":false,"note":"짧은 한국어 메모"}';
 
   let ttrPhotoApi = null;
+
+  function ttrSumlineHtml(d, bd) {
+    return '<b>합계 (노선 ' + bd.routePts + ' + 티켓 ' + ((d.ticketsDone || 0) - (d.ticketsFail || 0)) + ' + 기차역 ' + bd.stPts + ' + 특급 ' + bd.exPts + ')</b><span>' + bd.total + '점</span>';
+  }
+  function ttrChipsHtml(list, kind) {
+    if (!list || !list.length) {
+      return '<span class="tixempty">' + (kind === "done" ? "완료한 티켓 점수를 하나씩 추가하세요" : "미완료 티켓이 없으면 비워 두세요") + '</span>';
+    }
+    let h = "";
+    list.forEach((v, idx) => {
+      h += '<span class="ttr-chip" data-ttrchip="' + kind + ':' + idx + '">' + v + '<button type="button" data-ttrdel="' + kind + ':' + idx + '" aria-label="' + v + '점 티켓 빼기">✕</button></span>';
+    });
+    return h;
+  }
+  /* 입력 중에는 패널 전체를 다시 그리지 않고 합계 글자만 부분 갱신 → <input> 포커스 유지 */
+  function ttrUpdateLive() {
+    const i = ttrState.active, d = ttrState.data[i];
+    ttrSyncTickets(d);
+    const bd = ttrBreakdown(i);
+    TTR_LENS.forEach((l, k) => {
+      const el = document.querySelector('#ttScore [data-ttrlv="' + k + '"]');
+      if (el) el.textContent = '= ' + ((d.routes[k] || 0) * l.pts) + '점';
+    });
+    const rs = document.querySelector('#ttScore [data-ttrroutesum]'); if (rs) rs.textContent = '노선 합계 ' + bd.routePts + '점';
+    const stp = document.querySelector('#ttScore [data-ttrstpts]'); if (stp) stp.textContent = '+' + bd.stPts + '점';
+    const dsum = document.querySelector('#ttScore [data-ttrtixsum="done"]'); if (dsum) dsum.textContent = '+' + (d.ticketsDone || 0) + '점';
+    const fsum = document.querySelector('#ttScore [data-ttrtixsum="fail"]'); if (fsum) fsum.textContent = '−' + (d.ticketsFail || 0) + '점';
+    const dc = document.querySelector('#ttScore [data-ttrchips="done"]'); if (dc) dc.innerHTML = ttrChipsHtml(d.doneList, "done");
+    const fc = document.querySelector('#ttScore [data-ttrchips="fail"]'); if (fc) fc.innerHTML = ttrChipsHtml(d.failList, "fail");
+    const sl = document.querySelector('#ttScore [data-ttrsum]'); if (sl) sl.innerHTML = ttrSumlineHtml(d, bd);
+    scUpdateTotals("tt", ttrTotals().totals);
+  }
+  function ttrAddTicket(kind) {
+    const d = ttrState.data[ttrState.active];
+    const inp = document.getElementById(kind === "done" ? "ttDoneAdd" : "ttFailAdd");
+    if (!inp) return;
+    const v = Math.max(0, Math.round(parseInt(inp.value, 10) || 0));
+    if (!v) { inp.focus(); return; }
+    (kind === "done" ? d.doneList : d.failList).push(v);
+    inp.value = "";
+    ttrUpdateLive(); ttrSave();
+    inp.focus();
+  }
 
   function ttrRender() {
     scPaintCount("tt", ttrState);
@@ -1488,38 +1608,57 @@
       const c = d.routes[k] || 0;
       html += '<div class="ttr-len"><span class="ln">' + l.n + '칸</span>' +
         '<input type="number" inputmode="numeric" min="0" max="20" value="' + (c || "") + '" placeholder="0" data-ttrl="' + k + '" aria-label="' + l.n + '칸 노선 개수">' +
-        '<span class="lv">= ' + (c * l.pts) + '점</span></div>';
+        '<span class="lv" data-ttrlv="' + k + '">= ' + (c * l.pts) + '점</span></div>';
     });
-    html += '</div><div style="margin-top:6px;font-size:12px;font-weight:900;color:var(--royal-dark);">노선 합계 ' + bd.routePts + '점</div></div>';
-    html += '<div class="sc-sec"><div class="sc-sech">🎫 목적지 티켓 <small>완료는 +, 미완료는 −</small></div>' +
-      '<div class="twoin">' +
-        '<div class="inbox"><label for="ttDone">✅ 완료한 티켓 점수 합 (+)</label><input id="ttDone" type="number" inputmode="numeric" min="0" value="' + (d.ticketsDone || "") + '" placeholder="0"></div>' +
-        '<div class="inbox"><label for="ttFail">❌ 미완료 티켓 점수 합 (−)</label><input id="ttFail" type="number" inputmode="numeric" min="0" value="' + (d.ticketsFail || "") + '" placeholder="0"></div>' +
+    html += '</div><div class="ttr-routesum" data-ttrroutesum style="margin-top:6px;font-size:12px;font-weight:900;color:var(--royal-dark);">노선 합계 ' + bd.routePts + '점</div></div>';
+
+    html += '<div class="sc-sec"><div class="sc-sech">🎫 목적지 티켓 <small>점수를 하나씩 입력해 추가하면 자동으로 합산돼요</small></div>' +
+      '<div class="ttr-tixgrid">' +
+        '<div class="ttr-tixcol done"><div class="ttr-tixhead"><span>✅ 완료 (+)</span><span class="tixsum" data-ttrtixsum="done">+' + (d.ticketsDone || 0) + '점</span></div>' +
+          '<div class="ttr-addrow"><input id="ttDoneAdd" type="number" inputmode="numeric" min="0" step="1" placeholder="티켓 점수" aria-label="완료한 목적지 티켓 점수"><button type="button" data-ttradd="done">추가</button></div>' +
+          '<div class="ttr-chips" data-ttrchips="done">' + ttrChipsHtml(d.doneList, "done") + '</div></div>' +
+        '<div class="ttr-tixcol fail"><div class="ttr-tixhead"><span>❌ 미완료 (−)</span><span class="tixsum" data-ttrtixsum="fail">−' + (d.ticketsFail || 0) + '점</span></div>' +
+          '<div class="ttr-addrow"><input id="ttFailAdd" type="number" inputmode="numeric" min="0" step="1" placeholder="티켓 점수" aria-label="미완료 목적지 티켓 점수"><button type="button" data-ttradd="fail">추가</button></div>' +
+          '<div class="ttr-chips" data-ttrchips="fail">' + ttrChipsHtml(d.failList, "fail") + '</div></div>' +
       '</div></div>';
+
     html += '<div class="sc-sec"><div class="sc-sech">🚉 기차역 · 유럽 특급 <small>미사용 기차역 개당 +4점 · 유럽 특급 +10점</small></div>' +
-      '<div class="strow" style="grid-template-columns:118px 30px 52px 30px minmax(0,1fr);"><span class="nm">🚉 미사용 기차역</span>' +
+      '<div class="strow" style="grid-template-columns:112px 30px 46px 30px minmax(0,1fr);"><span class="nm">🚉 미사용 기차역</span>' +
         '<button type="button" class="stp" data-ttrs="-1">−</button>' +
         '<input type="number" inputmode="numeric" min="0" max="3" value="' + ((d.stations || 0) || "") + '" placeholder="0" id="ttStations" aria-label="미사용 기차역 수">' +
         '<button type="button" class="stp" data-ttrs="1">+</button>' +
-        '<span class="pts">+' + bd.stPts + '점</span></div>' +
-      '<label class="chktog' + (d.express ? " on" : "") + '" style="margin-top:6px;" for="ttExpress"><input type="checkbox" id="ttExpress"' + (d.express ? " checked" : "") + '> 🏆 유럽 특급 보너스 (+10점 · 가장 긴 노선)</label></div>';
-    html += '<div class="sumline"><b>합계 (노선 ' + bd.routePts + ' + 티켓 ' + ((d.ticketsDone || 0) - (d.ticketsFail || 0)) + ' + 기차역 ' + bd.stPts + ' + 특급 ' + bd.exPts + ')</b><span>' + bd.total + '점</span></div>';
+        '<span class="pts" data-ttrstpts>+' + bd.stPts + '점</span></div>' +
+      '<label class="chktog' + (d.express ? " on" : "") + '" style="margin-top:4px;" for="ttExpress"><input type="checkbox" id="ttExpress"' + (d.express ? " checked" : "") + '> 🏆 유럽 특급 보너스 (+10점 · 가장 긴 노선)</label></div>';
+    html += '<div class="sumline" data-ttrsum>' + ttrSumlineHtml(d, bd) + '</div>';
     $("#ttScore").innerHTML = html;
 
     $$("#ttScore [data-ttrl]").forEach((inp) => inp.addEventListener("input", () => {
       const k = Number(inp.dataset.ttrl);
       ttrState.data[ttrState.active].routes[k] = clamp(parseInt(inp.value, 10) || 0, 0, 20);
-      ttrSave(); ttrRender();
+      ttrSave(); ttrUpdateLive();
     }));
-    $("#ttDone").addEventListener("input", (e) => { ttrState.data[ttrState.active].ticketsDone = Math.max(0, parseInt(e.target.value, 10) || 0); ttrSave(); ttrRender(); });
-    $("#ttFail").addEventListener("input", (e) => { ttrState.data[ttrState.active].ticketsFail = Math.max(0, parseInt(e.target.value, 10) || 0); ttrSave(); ttrRender(); });
+    $$("#ttScore [data-ttradd]").forEach((b) => b.addEventListener("click", () => ttrAddTicket(b.dataset.ttradd)));
+    [["ttDoneAdd", "done"], ["ttFailAdd", "fail"]].forEach((pair) => {
+      const inp = document.getElementById(pair[0]);
+      if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ttrAddTicket(pair[1]); } });
+    });
     $$("#ttScore [data-ttrs]").forEach((b) => b.addEventListener("click", () => {
-      const cur = ttrState.data[ttrState.active].stations || 0;
-      ttrState.data[ttrState.active].stations = clamp(cur + Number(b.dataset.ttrs), 0, 3);
-      ttrSave(); ttrRender();
+      const d2 = ttrState.data[ttrState.active];
+      d2.stations = clamp((d2.stations || 0) + Number(b.dataset.ttrs), 0, 3);
+      const stEl = document.getElementById("ttStations"); if (stEl) stEl.value = d2.stations ? String(d2.stations) : "";
+      ttrSave(); ttrUpdateLive();
     }));
-    $("#ttStations").addEventListener("input", (e) => { ttrState.data[ttrState.active].stations = clamp(parseInt(e.target.value, 10) || 0, 0, 3); ttrSave(); ttrRender(); });
-    $("#ttExpress").addEventListener("change", (e) => { ttrState.data[ttrState.active].express = !!e.target.checked; ttrSave(); ttrRender(); });
+    const stInp = document.getElementById("ttStations");
+    if (stInp) stInp.addEventListener("input", () => {
+      ttrState.data[ttrState.active].stations = clamp(parseInt(stInp.value, 10) || 0, 0, 3);
+      ttrSave(); ttrUpdateLive();
+    });
+    const ex = document.getElementById("ttExpress");
+    if (ex) ex.addEventListener("change", () => {
+      ttrState.data[ttrState.active].express = !!ex.checked;
+      const lab = ex.closest(".chktog"); if (lab) lab.classList.toggle("on", !!ex.checked);
+      ttrSave(); ttrUpdateLive();
+    });
   }
 
   window.GAMES_IMPL.ttr = function (bar, body) {
@@ -1528,7 +1667,7 @@
       '<div class="sc-app">' +
         scStripHtml("tt") +
         '<div class="sc-main">' +
-          '<div class="sc-panel"><div class="phead"><h2>🧮 점수 입력</h2>' +
+          '<div class="sc-panel"><div class="phead"><h2>' + calcIconSvg() + '점수 입력</h2>' +
             '<span style="margin-left:auto;display:flex;gap:6px;"><button class="gmini" id="ttNew" type="button">🔄 새 게임</button><button class="gmini rank" id="ttRank" type="button">🏆 순위</button></span></div>' +
             '<div class="sc-body" id="ttScore"></div></div>' +
           photoPanelHtml("tt") +
@@ -1536,18 +1675,34 @@
       '</div>';
     scWireCount(bar, "tt", ttrState, () => { ttrSave(); ttrRender(); });
     ttrRender();
+    // 티켓 칩의 ✕ 삭제(칩은 부분 갱신으로 다시 그려지므로 #ttScore에 위임)
+    $("#ttScore").addEventListener("click", (e) => {
+      const del = e.target.closest("[data-ttrdel]");
+      if (!del) return;
+      const parts = String(del.dataset.ttrdel).split(":");
+      const kind = parts[0], idx = Number(parts[1]);
+      const d = ttrState.data[ttrState.active];
+      const list = kind === "done" ? d.doneList : d.failList;
+      if (idx >= 0 && idx < list.length) { list.splice(idx, 1); ttrUpdateLive(); ttrSave(); }
+    });
     ttrPhotoApi = wirePhotoPanel("tt", ttrState, {
       prompt: TTR_PROMPT,
       apply(json) {
         const d = ttrState.data[ttrState.active];
         const keys = ["len1", "len2", "len3", "len4", "len6", "len8"];
         TTR_LENS.forEach((l, i) => { d.routes[i] = clamp(Math.round(num(json[keys[i]], d.routes[i])), 0, 20); });
-        d.ticketsDone = Math.max(0, Math.round(num(json.ticketsDone, d.ticketsDone)));
-        d.ticketsFail = Math.max(0, Math.round(num(json.ticketsFail, d.ticketsFail)));
+        const cleanList = (arr) => (Array.isArray(arr) ? arr : []).map((v) => Math.max(0, Math.round(num(v, 0)))).filter((v) => v > 0).slice(0, 30);
+        let doneList = cleanList(json.ticketsCompleted);
+        let failList = cleanList(json.ticketsFailed);
+        if (!doneList.length && num(json.ticketsDone, 0) > 0) doneList = [Math.max(0, Math.round(num(json.ticketsDone, 0)))];
+        if (!failList.length && num(json.ticketsFail, 0) > 0) failList = [Math.max(0, Math.round(num(json.ticketsFail, 0)))];
+        d.doneList = doneList; d.failList = failList;
+        ttrSyncTickets(d);
         d.stations = clamp(Math.round(num(json.stationsUnused, d.stations)), 0, 3);
         d.express = (typeof json.europeanExpress === "boolean") ? json.europeanExpress : !!json.europeanExpress;
         ttrSave(); ttrRender();
-        return { note: json.note || "" };
+        const cardNote = "완료 티켓 " + (doneList.length ? doneList.join("·") + "=" + d.ticketsDone : "없음") + ", 미완료 " + (failList.length ? failList.join("·") + "=−" + d.ticketsFail : "없음");
+        return { note: (json.note ? String(json.note) + " · " : "") + cardNote };
       }
     });
     $("#ttNew").addEventListener("click", () => {
@@ -1569,7 +1724,7 @@
   };
 
   /* =========================================================
-     4) 마블 서킷 — 64단계 힌트
+     4) 마블 서킷 — 64단계 힌트 (v5: 💡 힌트 확인 팝업 → 정답 조각 1조각씩 순서대로 공개 · 힌트 초기화)
      ========================================================= */
   const MC_COLORS = {
     o: { name: "오른쪽 출구", short: "→", fill: "#e8703a", text: "오른쪽 출구 조각" },
@@ -1577,6 +1732,7 @@
     m: { name: "교차", short: "✕", fill: "#c2407f", text: "교차 조각" },
     t: { name: "분할", short: "Y", fill: "#2fa8a0", text: "분할 조각" }
   };
+  // stage = 지금까지 공개한 정답 조각 수 (0 = 모두 가려진 상태)
   let mcState = { level: 1, stage: 0 };
 
   function mcCells() {
@@ -1593,12 +1749,10 @@
     for (let i = 0; i < 10; i++) if (lv.given[i] === "." && lv.sol[i] !== ".") out.push(i);
     return out;
   }
+  // 공개 수 = stage (0 ~ 미스터리 칸 수). miss는 위→아래, 왼→오른쪽 순서라 그 순서대로 1조각씩 공개된다.
   function mcRevealCount(level, stage) {
     const miss = mcMissing(level);
-    if (stage <= 0) return 0;
-    if (stage === 1) return Math.min(miss.length, 1);   // 1단계: 무조건 1조각
-    if (stage === 2) return Math.min(miss.length, 2);   // 2단계: 1조각 추가(총 2조각)
-    return miss.length;
+    return clamp(Math.floor(Number(stage) || 0), 0, miss.length);
   }
 
   function mcSvg(level, revealN) {
@@ -1607,7 +1761,6 @@
     const revealed = {};
     miss.slice(0, revealN).forEach((idx) => { revealed[idx] = true; });
     const xc = 320, y0 = 104, dy = 62, dx = 140, hw = 60, hh = 44;
-    const esc2 = esc;
     let s = '<svg class="mc-svg" viewBox="0 0 640 440" role="img" aria-label="마블 서킷 ' + level + '단계 보드">';
     // 구슬 8개 (위쪽 통로) — 맨 위 마름모(꼭대기 y=60)와 겹치지 않게 위로 띄움 (구슬 아랫면 y=51)
     for (let k = 0; k < 8; k++) {
@@ -1625,7 +1778,7 @@
       else if (revealed[cell.i]) { key = sol; state = "hint"; }
       const fill = key ? MC_COLORS[key].fill : "#a7b1bd";
       const pts = [cx, cy - hh, cx + hw, cy, cx, cy + hh, cx - hw, cy].map((v) => v.toFixed(1)).join(",");
-      s += '<g>';
+      s += '<g data-mccell="' + cell.i + '" data-mcstate="' + state + '">';
       if (state === "hint") s += '<polygon points="' + pts + '" fill="#ffd76a" stroke="#ffd76a" stroke-width="11" stroke-linejoin="round" opacity="0.95"/>';
       s += '<polygon points="' + pts + '" fill="' + fill + '" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>';
       if (key) {
@@ -1651,41 +1804,52 @@
     const lv = window.MARBLE_DATA[String(level)];
     const miss = mcMissing(level);
     if (!miss.length) return { msg: "이 단계는 처음부터 모든 조각이 놓여 있어요. 구슬을 굴려 목표 개수를 확인해 보세요!", cls: "ok" };
-    if (stage <= 0) return { msg: "1단계부터 차례로 힌트를 열어 보세요. 회색 '?' 칸이 내가 놓아야 할 미스터리 조각 자리예요.", cls: "idle" };
     const n = mcRevealCount(level, stage);
-    const idxs = miss.slice(0, n);
-    if (stage === 1) {
-      const desc = idxs.map((i) => "‘" + MC_COLORS[lv.sol[i]].text + "’").join(", ");
-      return { msg: "💡 <b>1단계 힌트</b> · 노란 테두리로 빛나는 " + n + "칸에 " + desc + "을 놓아 보세요.", cls: "" };
+    if (n <= 0) return { msg: "💡 <b>힌트</b> 버튼을 누르면 ‘충분히 고민해 보았나요?’ 확인 뒤 정답 조각을 1조각씩 순서대로 공개해요. 회색 '?' 칸이 내가 놓아야 할 미스터리 조각 자리예요.", cls: "idle" };
+    const desc = miss.slice(0, n).map((i) => "‘" + MC_COLORS[lv.sol[i]].text + "’").join(", ");
+    if (n < miss.length) {
+      return { msg: "💡 <b>힌트 " + n + " / " + miss.length + "조각</b> · 노란 테두리로 빛나는 " + n + "칸에 " + desc + "을 놓아 보세요. 남은 " + (miss.length - n) + "칸은 더 고민한 뒤 💡 힌트를 눌러요.", cls: "" };
     }
-    if (stage === 2) {
-      if (miss.length <= 1) return { msg: "💡 <b>2단계 힌트</b> · 이 단계는 미스터리 조각이 1칸뿐이라 1단계와 같은 " + n + "칸이에요.", cls: "" };
-      const added = idxs.slice(1).map((i) => "‘" + MC_COLORS[lv.sol[i]].text + "’").join(", ");
-      return { msg: "💡 <b>2단계 힌트</b> · 조각을 1개 더해 총 " + n + "칸을 색으로 표시했어요" + (added ? " (추가: " + added + ")" : "") + ". 남은 " + (miss.length - n) + "칸은 이어지는 길을 생각해 보세요.", cls: "" };
-    }
-    return { msg: "✅ <b>3단계 · 정답</b> · 모든 타일을 정답 카드와 똑같이 놓았어요. 구슬 8개가 목표 개수대로 떨어지는지 확인해 보세요!", cls: "ok" };
+    return { msg: "✅ <b>정답 조각 모두 공개</b> (" + n + " / " + miss.length + "조각) · " + desc + " 까지 모든 미스터리 조각을 공개했어요. 구슬 8개가 목표 개수대로 떨어지는지 확인해 보세요!", cls: "ok" };
   }
 
   function mcRender() {
-    const level = mcState.level, stage = mcState.stage;
-    const lv = window.MARBLE_DATA[String(level)];
+    const level = mcState.level;
     const miss = mcMissing(level);
-    const rev = mcRevealCount(level, stage);
+    const rev = mcRevealCount(level, mcState.stage);
     $("#mcBoard").innerHTML = mcSvg(level, rev);
-    const msg = mcHintMessage(level, stage);
+    const msg = mcHintMessage(level, mcState.stage);
     const hm = $("#mcMsg");
     if (hm) { hm.className = "hint-msg" + (msg.cls ? " " + msg.cls : ""); hm.innerHTML = msg.msg; }
-    $$("#mcStage .stagebtn").forEach((b) => {
-      const st = Number(b.dataset.mcstage);
-      b.classList.toggle("on", st === stage);
-      b.classList.toggle("done", st < stage || (stage === 3 && st === 3));
-    });
     const info = $("#mcInfo");
     if (info) info.textContent = "미스터리 " + miss.length + "칸 · 지금 " + rev + "칸 공개";
+    const prog = $("#mcProg"); if (prog) prog.textContent = rev + " / " + miss.length + "조각 공개";
+    const hb = $("#mcHintBtn"); if (hb) hb.disabled = (!miss.length) || (rev >= miss.length);
+    const hr = $("#mcHintReset"); if (hr) hr.disabled = rev <= 0;
     const sel = $("#mcLv"); if (sel && sel.value !== String(level)) sel.value = String(level);
     const prev = $("#mcPrev"), next = $("#mcNext");
     if (prev) prev.disabled = level <= 1;
     if (next) next.disabled = level >= 64;
+  }
+
+  function mcAskHint() {
+    const level = mcState.level;
+    const miss = mcMissing(level);
+    const rev = mcRevealCount(level, mcState.stage);
+    if (!miss.length) { toast("이 단계는 처음부터 모든 조각이 놓여 있어요."); return; }
+    if (rev >= miss.length) { toast("모든 힌트 조각을 공개했어요. ‘힌트 초기화’로 다시 가릴 수 있어요."); return; }
+    askHintCheck(
+      "확인을 누르면 정답 조각 <b>" + (rev + 1) + "번째 조각</b>을 1조각만 공개해요. 남은 조각은 더 고민한 뒤 다시 💡 힌트를 눌러 주세요.",
+      "힌트 · " + (rev + 1) + " / " + miss.length + "조각 공개",
+      (go) => { if (go) { mcState.stage = rev + 1; mcRender(); } }
+    );
+  }
+
+  function mcResetHints() {
+    if (mcRevealCount(mcState.level, mcState.stage) <= 0) return;
+    mcState.stage = 0;
+    mcRender();
+    toast("힌트를 모두 가렸어요. 다시 고민해 보세요!");
   }
 
   function mcSetLevel(n) {
@@ -1704,12 +1868,15 @@
       '<div class="hint-app">' +
         '<div class="hint-board-panel"><div class="hint-board-head">🌀 마블 서킷 보드 <span class="tipb">회색 ? 칸 = 내가 놓을 미스터리 조각</span></div>' +
           '<div class="hint-board-body" id="mcBoard"></div></div>' +
-        '<div class="hint-stage-panel"><div class="hint-board-head">💡 단계별 힌트 <span class="tipb" id="mcInfo"></span></div>' +
+        '<div class="hint-stage-panel"><div class="hint-board-head">💡 힌트 <span class="tipb" id="mcInfo"></span></div>' +
           '<div class="hint-stage-body" id="mcStage">' +
-            '<button class="stagebtn s1" type="button" data-mcstage="1"><span class="n">1</span><span><b>1단계 · 핵심 힌트</b><span>조각 1칸의 위치만 알려 줘요</span></span></button>' +
-            '<button class="stagebtn s2" type="button" data-mcstage="2"><span class="n">2</span><span><b>2단계 · 한 칸 더</b><span>조각 1칸을 더해 총 2칸을 알려 줘요</span></span></button>' +
-            '<button class="stagebtn s3" type="button" data-mcstage="3"><span class="n">3</span><span><b>3단계 · 정답 보기</b><span>고민 확인 팝업을 거친 뒤 전체 정답</span></span></button>' +
+            '<div class="hint-actions">' +
+              '<button class="hint-btn" type="button" id="mcHintBtn">💡 힌트</button>' +
+              '<button class="hint-reset" type="button" id="mcHintReset">↺ 힌트 초기화</button>' +
+            '</div>' +
+            '<div class="hint-count">공개한 정답 조각 <b id="mcProg">0 / 0조각 공개</b></div>' +
             '<div class="hint-msg idle" id="mcMsg"></div>' +
+            '<div class="hint-msg idle" style="font-size:11.5px;">💡 <b>힌트</b>를 누르면 확인 팝업에서 한 번 더 고민할 기회를 주고, 확인을 누르면 정답 조각을 위→아래·왼→오른쪽 순서로 <b>1조각씩</b> 공개해요. <b>힌트 초기화</b>로 다시 가릴 수 있어요.</div>' +
             '<div class="mc-legend">' +
               '<span><i style="background:#e8703a"></i>오른쪽 출구 →</span><span><i style="background:#e8bd2a"></i>왼쪽 출구 ←</span>' +
               '<span><i style="background:#c2407f"></i>교차 ✕</span><span><i style="background:#2fa8a0"></i>분할 Y</span>' +
@@ -1720,33 +1887,23 @@
     $("#mcPrev").addEventListener("click", () => mcSetLevel(mcState.level - 1));
     $("#mcNext").addEventListener("click", () => mcSetLevel(mcState.level + 1));
     $("#mcLv").addEventListener("change", (e) => mcSetLevel(Number(e.target.value)));
-    $$("#mcStage .stagebtn").forEach((b) => b.addEventListener("click", () => {
-      const st = Number(b.dataset.mcstage);
-      if (st === 3) {
-        askStage3("한 번 더 고민해 보면 스스로 풀 수 있을지도 몰라요.<br>1·2단계 힌트를 먼저 보고 와도 좋아요.", (go) => {
-          if (go) { mcState.stage = 3; mcRender(); }
-        });
-        return;
-      }
-      mcState.stage = Math.max(mcState.stage, st) === mcState.stage && mcState.stage === st ? 0 : st;
-      mcRender();
-    }));
+    $("#mcHintBtn").addEventListener("click", mcAskHint);
+    $("#mcHintReset").addEventListener("click", mcResetHints);
     mcRender();
   };
 
   /* =========================================================
      5) 우봉고 브레인 — 200단계 힌트 (제시 조각 위 · 보드 아래)
+     v5: 💡 힌트 확인 팝업 → 정답 조각 1조각씩 순서대로 공개 · 힌트 초기화
      ========================================================= */
   const UB_COLORS = { B: { name: "파랑", css: "#2a6fd6" }, O: { name: "주황", css: "#f2a51c" }, M: { name: "분홍", css: "#c02f7a" }, L: { name: "연두", css: "#8fbf2a" }, T: { name: "청록", css: "#1fa9a0" } };
+  // stage = 지금까지 공개한 정답 조각 수 (0 = 모두 가려진 상태)
   let ubState = { level: 1, stage: 0 };
 
   function ubData(level) { return window.UBONGO_DATA[String(level)]; }
   function ubStageTiles(level, stage) {
     const d = ubData(level); const n = d.tiles.length;
-    if (stage <= 0) return 0;
-    if (stage === 1) return Math.min(n, 1);   // 1단계: 무조건 1조각
-    if (stage === 2) return Math.min(n, 2);   // 2단계: 1조각 추가(총 2조각)
-    return n;
+    return clamp(Math.floor(Number(stage) || 0), 0, n);
   }
 
   function ubPieceSvg(tile) {
@@ -1764,10 +1921,11 @@
   }
 
   function ubRender() {
-    const level = ubState.level, stage = ubState.stage;
+    const level = ubState.level;
     const d = ubData(level); const rows = d.rows, cols = d.cols;
-    const shown = ubStageTiles(level, stage);
+    const shown = ubStageTiles(level, ubState.stage);
     const tiles = d.tiles;
+    const allShown = tiles.length > 0 && shown >= tiles.length;
 
     // 조각(항상 위쪽): hinted/배치된 조각 표시
     let pHtml = '<div class="ptitle">🧩 제시 조각<small>' + tiles.length + '개 · ' + level + '단계</small></div><div class="ub-plist">';
@@ -1796,24 +1954,21 @@
       if (ti === undefined) { g += '<div class="ub-cell board"></div>'; continue; }
       const t = tiles[ti]; const tc = UB_COLORS[t.color].css;
       const s = Math.max(2, Math.round(cs * 0.09));
-      let border = "border:" + s + "px solid #1d2b44;";
       // 같은 조각 옆면은 테두리 없앰 (조각 경계를 또렷하게)
       const inTile = (rr, cc) => t.cells.some(([a, b]) => a === rr && b === cc);
-      border = "border-style:solid;border-color:#1d2b44;border-width:" + (inTile(r - 1, c) ? 0 : s) + "px " + (inTile(r, c + 1) ? 0 : s) + "px " + (inTile(r + 1, c) ? 0 : s) + "px " + (inTile(r, c - 1) ? 0 : s) + "px;";
-      g += '<div class="ub-cell tile' + (stage === 3 ? " solved" : "") + '" style="background:' + tc + ';' + border + '"></div>';
+      const border = "border-style:solid;border-color:#1d2b44;border-width:" + (inTile(r - 1, c) ? 0 : s) + "px " + (inTile(r, c + 1) ? 0 : s) + "px " + (inTile(r + 1, c) ? 0 : s) + "px " + (inTile(r, c - 1) ? 0 : s) + "px;";
+      g += '<div class="ub-cell tile' + (allShown ? " solved" : "") + '" data-ubtile="' + ti + '" style="background:' + tc + ';' + border + '"></div>';
     }
     g += '</div>';
     wrap.innerHTML = g;
 
-    // 안내 문구 + 단계 버튼
-    const msg = ubHintMessage(level, stage, shown);
+    // 안내 문구
+    const msg = ubHintMessage(level, ubState.stage, shown);
     const hm = $("#ubMsg"); if (hm) { hm.className = "hint-msg" + (msg.cls ? " " + msg.cls : ""); hm.innerHTML = msg.msg; }
-    $$("#ubStage .stagebtn").forEach((b) => {
-      const st = Number(b.dataset.ubstage);
-      b.classList.toggle("on", st === stage);
-      b.classList.toggle("done", st < stage || (stage === 3 && st === 3));
-    });
     const info = $("#ubInfo"); if (info) info.textContent = "조각 " + tiles.length + "개 · " + shown + "개 공개";
+    const prog = $("#ubProg"); if (prog) prog.textContent = shown + " / " + tiles.length + "조각 공개";
+    const hb = $("#ubHintBtn"); if (hb) hb.disabled = shown >= tiles.length;
+    const hr = $("#ubHintReset"); if (hr) hr.disabled = shown <= 0;
     const sel = $("#ubLv"); if (sel && sel.value !== String(level)) sel.value = String(level);
     const prev = $("#ubPrev"), next = $("#ubNext");
     if (prev) prev.disabled = level <= 1;
@@ -1822,17 +1977,29 @@
 
   function ubHintMessage(level, stage, shown) {
     const d = ubData(level); const n = d.tiles.length;
-    if (stage <= 0) return { msg: "🧩 위쪽 <b>제시 조각</b>을 모두 써서 아래 보드의 <b>흰 칸</b>을 빈틈없이 채우면 돼요. (빗금 친 칸은 채울 수 없어요)", cls: "idle" };
-    if (stage === 1) {
-      const names = d.tiles.slice(0, shown).map((t) => UB_COLORS[t.color].name + " 조각").join(", ");
-      return { msg: "💡 <b>1단계 힌트</b> · " + names + " 1조각이 보드에서 색으로 칠한 자리에 놓여요.", cls: "" };
-    }
-    if (stage === 2) {
-      const names = d.tiles.slice(0, shown).map((t) => UB_COLORS[t.color].name + " 조각").join(", ");
-      if (n <= 1) return { msg: "💡 <b>2단계 힌트</b> · 이 단계는 조각이 1개뿐이라 1단계와 같은 위치예요.", cls: "" };
-      return { msg: "💡 <b>2단계 힌트</b> · 조각 1개를 더해 총 " + shown + "조각(" + names + ")을 놓아 봤어요. 나머지 " + (n - shown) + "개를 어디에 놓을지 생각해 보세요.", cls: "" };
-    }
-    return { msg: "✅ <b>3단계 · 정답</b> · 모든 조각을 정답대로 채웠어요. 칸을 하나도 남기지 않고 덮었는지 확인해 보세요!", cls: "ok" };
+    if (shown <= 0) return { msg: "🧩 위쪽 <b>제시 조각</b>을 모두 써서 아래 보드의 <b>흰 칸</b>을 빈틈없이 채우면 돼요. (빗금 친 칸은 채울 수 없어요) 💡 <b>힌트</b>를 누르면 확인 후 1조각씩 공개해요.", cls: "idle" };
+    const names = d.tiles.slice(0, shown).map((t) => UB_COLORS[t.color].name + " 조각").join(", ");
+    if (shown < n) return { msg: "💡 <b>힌트 " + shown + " / " + n + "조각</b> · " + names + "을 보드에서 색으로 칠한 자리에 놓아요. 남은 " + (n - shown) + "조각은 더 고민한 뒤 💡 힌트를 눌러요.", cls: "" };
+    return { msg: "✅ <b>정답 조각 모두 공개</b> (" + n + " / " + n + "조각) · " + names + "을 정답대로 채웠어요. 칸을 하나도 남기지 않고 덮었는지 확인해 보세요!", cls: "ok" };
+  }
+
+  function ubAskHint() {
+    const level = ubState.level;
+    const d = ubData(level); const n = d.tiles.length;
+    const shown = ubStageTiles(level, ubState.stage);
+    if (shown >= n) { toast("모든 힌트 조각을 공개했어요. ‘힌트 초기화’로 다시 가릴 수 있어요."); return; }
+    askHintCheck(
+      "확인을 누르면 정답 조각 <b>" + (shown + 1) + "번째 조각</b>을 1조각만 보드에 공개해요. 남은 조각은 더 고민한 뒤 다시 💡 힌트를 눌러 주세요.",
+      "힌트 · " + (shown + 1) + " / " + n + "조각 공개",
+      (go) => { if (go) { ubState.stage = shown + 1; ubRender(); } }
+    );
+  }
+
+  function ubResetHints() {
+    if (ubStageTiles(ubState.level, ubState.stage) <= 0) return;
+    ubState.stage = 0;
+    ubRender();
+    toast("힌트를 모두 가렸어요. 다시 고민해 보세요!");
   }
 
   function ubSetLevel(n) { ubState.level = clamp(n, 1, 200); ubState.stage = 0; ubRender(); }
@@ -1852,30 +2019,26 @@
           '<div class="ub-pieces" id="ubPieces"></div>' +
           '<div class="ub-boardwrap" id="ubBoardWrap"></div>' +
         '</div>' +
-        '<div class="hint-stage-panel"><div class="hint-board-head">💡 단계별 힌트 <span class="tipb" id="ubInfo"></span></div>' +
+        '<div class="hint-stage-panel"><div class="hint-board-head">💡 힌트 <span class="tipb" id="ubInfo"></span></div>' +
           '<div class="hint-stage-body" id="ubStage">' +
-            '<button class="stagebtn s1" type="button" data-ubstage="1"><span class="n">1</span><span><b>1단계 · 핵심 힌트</b><span>1조각의 위치만 알려 줘요</span></span></button>' +
-            '<button class="stagebtn s2" type="button" data-ubstage="2"><span class="n">2</span><span><b>2단계 · 한 조각 더</b><span>1조각을 더해 총 2조각을 알려 줘요</span></span></button>' +
-            '<button class="stagebtn s3" type="button" data-ubstage="3"><span class="n">3</span><span><b>3단계 · 정답 보기</b><span>고민 확인 팝업을 거친 뒤 전체 정답</span></span></button>' +
+            '<div class="hint-actions">' +
+              '<button class="hint-btn" type="button" id="ubHintBtn">💡 힌트</button>' +
+              '<button class="hint-reset" type="button" id="ubHintReset">↺ 힌트 초기화</button>' +
+            '</div>' +
+            '<div class="hint-count">공개한 정답 조각 <b id="ubProg">0 / 0조각 공개</b></div>' +
             '<div class="hint-msg idle" id="ubMsg"></div>' +
-            '<div class="hint-msg idle" style="font-size:11.5px;">🧩 <b>제시 조각</b>은 카드처럼 <b>위쪽</b>에 있고, 아래 보드에 조각을 채워요. 조각은 돌리고 뒤집어도 돼요.</div>' +
+            '<div class="hint-msg idle" style="font-size:11.5px;">🧩 <b>제시 조각</b>은 카드처럼 <b>위쪽</b>에 있고, 아래 보드에 조각을 채워요. 조각은 돌리고 뒤집어도 돼요. 💡 <b>힌트</b>를 누르면 확인 팝업 후 <b>1조각씩</b> 공개해요.</div>' +
           '</div></div>' +
       '</div>';
     $("#ubPrev").addEventListener("click", () => ubSetLevel(ubState.level - 1));
     $("#ubNext").addEventListener("click", () => ubSetLevel(ubState.level + 1));
     $("#ubLv").addEventListener("change", (e) => ubSetLevel(Number(e.target.value)));
-    $$("#ubStage .stagebtn").forEach((b) => b.addEventListener("click", () => {
-      const st = Number(b.dataset.ubstage);
-      if (st === 3) {
-        askStage3("한 번 더 고민해 보면 스스로 풀 수 있을지도 몰라요.<br>1·2단계 힌트를 먼저 보고 와도 좋아요.", (go) => {
-          if (go) { ubState.stage = 3; ubRender(); }
-        });
-        return;
-      }
-      ubState.stage = (ubState.stage === st) ? 0 : st;
-      ubRender();
-    }));
+    $("#ubHintBtn").addEventListener("click", ubAskHint);
+    $("#ubHintReset").addEventListener("click", ubResetHints);
     ubRender();
+    // 첫 렌더는 화면이 보이기 전(hidden)이라 보드 크기를 0으로 읽을 수 있다 → 화면이 보이면 한 번 더 그려 칸 크기를 맞춘다.
+    requestAnimationFrame(() => { if (document.getElementById("ubBoardWrap") && !document.getElementById("viewGame").hidden) ubRender(); });
+    setTimeout(() => { if (document.getElementById("ubBoardWrap") && !document.getElementById("viewGame").hidden) ubRender(); }, 60);
     if (!ubResizeBound) {
       ubResizeBound = true;
       window.addEventListener("resize", () => {
