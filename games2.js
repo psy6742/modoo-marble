@@ -1021,23 +1021,32 @@
   function scUpdateTotals(prefix, totals) {
     $$("#" + prefix + "Strip [data-sctot]").forEach((el, i) => { el.innerHTML = totals[i] + '<small>점</small>'; });
   }
-  function scWireCount(bar, prefix, st, onChange) {
+  /* v8: 인원 버튼(1·2·3·4) — '새 게임'으로 상태 객체가 새로 바뀌어도 항상 현재 상태를 고치도록 getter를 받고,
+     컨테이너에 한 번만 위임 이벤트를 단다 (버튼별 리스너가 옛 상태를 붙들던 버그 수정). */
+  function scWireCount(bar, prefix, stOrGet, onChange) {
     const right = $(".gbar-right", bar); if (!right) return;
+    const getSt = () => (typeof stOrGet === "function" ? stOrGet() : stOrGet);
     right.insertAdjacentHTML("afterbegin",
       '<div class="cntctl2" id="' + prefix + 'Count" aria-label="참여 인원"><span>인원</span>' +
         [1, 2, 3, 4].map((n) => '<button type="button" data-scc="' + n + '">' + n + '</button>').join("") + '</div>');
-    $$("#" + prefix + "Count [data-scc]", bar).forEach((b) => b.addEventListener("click", () => {
+    const box = document.getElementById(prefix + "Count");
+    if (!box) return;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest ? e.target.closest("[data-scc]") : null;
+      if (!b || !box.contains(b)) return;
+      const st = getSt(); if (!st) return;
       st.count = Number(b.dataset.scc);
       if (st.active >= st.count) st.active = 0;
       onChange();
-    }));
+    });
   }
   function scPaintCount(prefix, st) {
     $$("#" + prefix + "Count [data-scc]").forEach((b) => b.classList.toggle("on", Number(b.dataset.scc) === st.count));
   }
 
   /* ---------- AI 사진 패널 동작 연결 ---------- */
-  function wirePhotoPanel(prefix, st, opts) {
+  function wirePhotoPanel(prefix, stOrGet, opts) {
+    const getSt = () => (typeof stOrGet === "function" ? stOrGet() : stOrGet);
     const pick = $("#" + prefix + "Pick"), file = $("#" + prefix + "File"), aiBtn = $("#" + prefix + "AI");
     const box = $("#" + prefix + "PhotoBox"), status = $("#" + prefix + "Status");
     function setStatus(msg, cls) { status.className = "sc-status" + (cls ? " " + cls : ""); status.innerHTML = msg; }
@@ -1047,12 +1056,14 @@
       else setStatus('🔑 키 없이도 손으로 입력해 계산할 수 있어요. AI로 읽으려면 <button type="button" class="sc-btn" data-open-settings>⚙️ 키 설정</button>', "");
     }
     function showPhoto() {
-      if (st.photo) {
+      const st = getSt();
+      if (st && st.photo) {
         box.innerHTML = '<img id="' + prefix + 'Prev" alt="올린 사진" src="' + st.photo.dataUrl + '">';
       } else {
         box.innerHTML = '<div class="ph">게임판·카드 사진을 찍어 올리면<br>여기에 미리보기가 보여요.<br>AI가 읽어 왼쪽 칸을 자동으로 채워 줘요</div>';
       }
     }
+    function resetPhoto() { const st = getSt(); if (st) st.photo = null; showPhoto(); refreshKeyStatus(); }
     pick.addEventListener("click", () => file.click());
     file.addEventListener("change", async () => {
       const f = file.files && file.files[0]; if (!f) return;
@@ -1060,20 +1071,20 @@
         setStatus("사진을 준비하고 있어요…", "");
         // 사진 선명도를 위해 과도하게 줄이지 않는다 (긴 변 2048px · 품질 0.92)
         const img = await compressImage(f, 2048, 0.92);
-        st.photo = img; showPhoto();
+        getSt().photo = img; showPhoto();
         setStatus("🖼️ 사진이 준비됐어요. <b>[🤖 AI로 점수 읽기]</b>를 누르면 AI가 읽어요. (인물이 나오면 가려도 괜찮아요)", "ok");      } catch (e) { setStatus("❌ " + esc(e.message || "사진을 준비하지 못했어요."), "err"); }
       file.value = "";
     });
     aiBtn.addEventListener("click", async () => {
       const key = (BG.getKey ? BG.getKey() : "").trim();
       if (!key) { setStatus('🔑 먼저 ⚙️ 설정에서 Gemini API 키를 등록해 주세요. <button type="button" class="sc-btn" data-open-settings>⚙️ 키 설정</button>', "err"); return; }
-      if (!st.photo) { setStatus("📷 먼저 게임판·카드 사진을 찍거나 올려 주세요.", "err"); return; }
+      if (!getSt().photo) { setStatus("📷 먼저 게임판·카드 사진을 찍거나 올려 주세요.", "err"); return; }
       aiBtn.disabled = true;
       setStatus("🤖 Gemini가 사진을 읽고 있어요… 잠시만 기다려 주세요.", "");
       try {
         const promptText = (typeof opts.prompt === "function") ? opts.prompt() : opts.prompt;
-        const json = await callGeminiJSON(promptText, st.photo);
-        const applied = opts.apply(json, st);
+        const json = await callGeminiJSON(promptText, getSt().photo);
+        const applied = opts.apply(json, getSt());
         setStatus("✅ AI가 점수를 채웠어요. <b>틀리게 읽은 칸은 눌러서 바로 고치세요.</b>" + (applied.note ? " <span style='font-weight:700;color:#5b6f8a;'>(" + esc(String(applied.note).slice(0, 80)) + ")</span>" : ""), "ok");
       } catch (e) {
         if (e && e.code === "NOKEY") setStatus('🔑 Gemini API 키가 없어요. ⚙️ 설정에서 키를 등록해 주세요.', "err");
@@ -1081,7 +1092,7 @@
       } finally { aiBtn.disabled = false; }
     });
     showPhoto(); refreshKeyStatus();
-    return { refreshKeyStatus: refreshKeyStatus, setStatus: setStatus };
+    return { refreshKeyStatus: refreshKeyStatus, setStatus: setStatus, resetPhoto: resetPhoto };
   }
 
   /* ---------- 캐스캐디아 (v7 · 안 A 동물 탭 전환형) ---------- */
@@ -1100,8 +1111,8 @@
   let csSel = "bear";
   const CS_VARIANTS = [
     { key: "standard", name: "표준", tip: "동물마다 A·B·C·D 카드 중 하나를 골라 그 카드 규칙으로 계산" },
-    { key: "family", name: "가족 변형", tip: "초심자용 카드 하나로 다섯 동물 모두 계산 · 무리 크기 1마리 2점, 2마리 5점, 3마리 이상 9점" },
-    { key: "intermediate", name: "중급 변형", tip: "중급자용 카드 하나로 다섯 동물 모두 계산 · 무리 크기 2마리 5점, 3마리 8점, 4마리 이상 12점 (1마리 0점)" }
+    { key: "family", name: "초심자", tip: "초심자 카드 하나로 다섯 동물 모두 계산 · 무리 크기 1마리 2점, 2마리 5점, 3마리 이상 9점" },
+    { key: "intermediate", name: "중급자", tip: "중급자 카드 하나로 다섯 동물 모두 계산 · 무리 크기 2마리 5점, 3마리 8점, 4마리 이상 12점 (1마리 0점)" }
   ];
   const CS_CARD_KEYS = ["A", "B", "C", "D"];
   /* 22장 실물 동물 점수 카드 기준(표준 A~D 20장) — 카운터 타일(lookup=개수→점수 표, unit=개당 점수)과 기준 전체 문장 */
@@ -1213,11 +1224,11 @@
            ] }
     }
   };
-  /* 가족 변형(초심자)·중급 변형 카드 — 다섯 동물 모두 같은 규칙 */
+  /* 초심자·중급자 카드 — 다섯 동물 모두 같은 규칙 */
   const CS_VAR = {
-    family: { rule: "가족 변형 — 무리 크기별 1마리 2 · 2마리 5 · 3마리+ 9점 (다섯 동물 공통)",
+    family: { rule: "초심자 — 무리 크기별 1마리 2 · 2마리 5 · 3마리+ 9점 (다섯 동물 공통)",
       tiles: [{ id: "g1", lb: "1마리 무리", unit: 2 }, { id: "g3", lb: "2마리 무리", unit: 5 }, { id: "g4", lb: "3마리+ 무리", unit: 9 }] },
-    intermediate: { rule: "중급 변형 — 2마리 5 · 3마리 8 · 4마리+ 12점 (1마리 0점, 다섯 동물 공통)",
+    intermediate: { rule: "중급자 — 2마리 5 · 3마리 8 · 4마리+ 12점 (1마리 0점, 다섯 동물 공통)",
       tiles: [{ id: "g2", lb: "2마리 무리", unit: 5 }, { id: "g3", lb: "3마리 무리", unit: 8 }, { id: "g4", lb: "4마리+ 무리", unit: 12 }] }
   };
   const CS_ANIMAL_RULES = {
@@ -1379,6 +1390,52 @@
     const C = CS_CARDS[ani][csCardOf(ani)];
     return { rule: C.rule, tiles: C.tiles, bonus: C.bonus || null };
   }
+  /* v8: 동물 점수 설명 — 작은 칩(알약) 형태 [무엇을 세나 | 점수] · 표준 A~D 20장 + 초심자 + 중급자 전체
+     수치는 전부 실물 카드 기준 CS_CARDS·CS_ANIMAL_RULES와 같다 (단위: 쌍·무리·마리·종류·줄·점). */
+  const CS_RULE_CHIPS = {
+    bear: {
+      A: { lead: "짝(2마리 무리) 수", items: [["1쌍", "4점"], ["2쌍", "11점"], ["3쌍", "19점"], ["4쌍+", "27점"]], note: "1마리·3마리+ 무리 0점" },
+      B: { lead: "정확히 3마리 무리", items: [["1무리", "10점"], ["2무리", "20점"], ["3무리", "30점"]], note: "다른 크기 무리 0점" },
+      C: { lead: "무리 크기별 (1·2·3마리)", items: [["1마리", "2점"], ["2마리", "5점"], ["3마리", "8점"]], note: "세 규모 모두 +3점 · 4마리+ 무리 0점" },
+      D: { lead: "무리 크기별 (2·3·4마리)", items: [["2마리", "5점"], ["3마리", "8점"], ["4마리", "13점"]], note: "1마리·5마리+ 무리 0점" }
+    },
+    hawk: {
+      A: { lead: "다른 매와 인접하지 않은 매", items: [["1마리", "2점"], ["2마리", "5점"], ["3마리", "8점"], ["4마리", "11점"], ["5마리", "14점"], ["6마리", "18점"], ["7마리", "22점"], ["8마리+", "26점"]] },
+      B: { lead: "인접하지 않고 가시선으로 이어진 매", items: [["2마리", "5점"], ["3마리", "9점"], ["4마리", "12점"], ["5마리", "16점"], ["6마리", "20점"], ["7마리", "24점"], ["8마리", "28점"]], note: "1마리·9마리+ 0점" },
+      C: { lead: "인접하지 않은 매 2마리 사이 가시선", items: [["1줄", "3점"], ["2줄", "6점"], ["3줄", "9점"], ["4줄", "12점"]], note: "한 매가 여러 줄에 걸칠 수 있음" },
+      D: { lead: "짝지은 두 매 사이 가시선 위 다른 동물", items: [["1종류", "4점"], ["2종류", "7점"], ["3종류+", "9점"]], note: "다른 매 제외 · 한 매는 한 짝" }
+    },
+    fox: {
+      A: { lead: "여우마다 인접한 동물 가짓수", items: [["1종류", "1점"], ["2종류", "2점"], ["3종류", "3점"], ["4종류", "4점"], ["5종류", "5점"]], note: "여우 포함" },
+      B: { lead: "여우마다 인접한 2마리+ 무리 동물 종류", items: [["1종류", "3점"], ["2종류", "5점"], ["3종류", "7점"]], note: "여우 제외 · 2마리+ 무리만" },
+      C: { lead: "여우마다 인접한 동물 1종의 최대 마릿수", items: [["1마리", "1점"], ["2마리", "2점"], ["3마리", "3점"], ["4마리", "4점"], ["5마리", "5점"], ["6마리", "6점"]], note: "여우 제외" },
+      D: { lead: "인접한 여우 1쌍 주변 8칸의 동물 종류", items: [["1종류", "5점"], ["2종류", "7점"], ["3종류", "9점"], ["4종류", "11점"]], note: "여우 제외 · 2마리+ 무리만" }
+    },
+    elk: {
+      A: { lead: "곧게 한 줄로 이어진 무리", items: [["1마리", "2점"], ["2마리", "5점"], ["3마리", "9점"], ["4마리", "13점"]] },
+      B: { lead: "카드 모양 그대로 (회전 가능)", items: [["1마리", "2점"], ["나란히 2마리", "5점"], ["삼각형 3마리", "9점"], ["다이아 4마리", "13점"]] },
+      C: { lead: "이어진 무리 크기", items: [["1마리", "2점"], ["2마리", "4점"], ["3마리", "7점"], ["4마리", "10점"], ["5마리", "14점"], ["6마리", "18점"], ["7마리", "23점"], ["8마리+", "28점"]] },
+      D: { lead: "중심 타일 주위 고리 (최대 6마리)", items: [["1마리", "2점"], ["2마리", "5점"], ["3마리", "8점"], ["4마리", "12점"], ["5마리", "16점"], ["6마리", "21점"]] }
+    },
+    salmon: {
+      A: { lead: "떼 크기", items: [["1마리", "2점"], ["2마리", "5점"], ["3마리", "8점"], ["4마리", "12점"], ["5마리", "16점"], ["6마리", "20점"], ["7마리+", "25점"]] },
+      B: { lead: "떼 크기", items: [["1마리", "2점"], ["2마리", "4점"], ["3마리", "9점"], ["4마리", "11점"], ["5마리+", "17점"]] },
+      C: { lead: "3마리+ 떼만 점수", items: [["3마리", "10점"], ["4마리", "12점"], ["5마리+", "15점"]], note: "1~2마리 떼 0점" },
+      D: { lead: "3마리+ 연어 떼만 점수", items: [["연어 1마리", "1점"], ["인접 다른 동물 1마리", "1점"]], note: "1~2마리 떼 0점" }
+    }
+  };
+  const CS_VAR_CHIPS = {
+    family: { lead: "무리 크기 (다섯 동물 공통)", items: [["1마리 무리", "2점"], ["2마리 무리", "5점"], ["3마리+ 무리", "9점"]] },
+    intermediate: { lead: "무리 크기 (다섯 동물 공통)", items: [["2마리 무리", "5점"], ["3마리 무리", "8점"], ["4마리+ 무리", "12점"]], note: "1마리 무리 0점" }
+  };
+  function csRuleHtml(ani, variant, card, def) {
+    const cc = variant === "standard" ? ((CS_RULE_CHIPS[ani] || {})[card] || null) : (CS_VAR_CHIPS[variant] || null);
+    if (!cc) return '<div class="selrule">' + esc(def.rule) + '</div>';
+    let h = '<div class="selchips" role="note" aria-label="' + esc(def.rule) + '"><span class="lead">' + esc(cc.lead) + '</span>';
+    cc.items.forEach((it) => { h += '<span class="scchip"><span class="k">' + esc(it[0]) + '</span><span class="v">' + esc(it[1]) + '</span></span>'; });
+    if (cc.note) h += '<span class="cnote">' + esc(cc.note) + '</span>';
+    return h + '</div>';
+  }
   function csTileScore(t, n) {
     if (t.lookup) return t.lookup[Math.min(n, t.lookup.length - 1)] || 0;
     return n * (t.unit || 0);
@@ -1452,12 +1509,12 @@
     lines.push("- 판에 떨어져 있는 같은 지형 타일들을 절대 합산하지 마라. 판 전체의 해당 지형 타일 총합도 절대 쓰지 마라. largest는 보통 1~8칸 수준이다.");
     lines.push("- boardReading.corridors.<지형>에 {\"groups\":[덩어리 크기들], \"largest\":최대 단일 덩어리 크기, \"tiles\":[그 최대 덩어리의 타일 id들], \"evidence\":\"근거\"}를 적고, mountain~river 최종 점수 필드에는 largest를 그대로 넣어라.");
     lines.push("");
-    lines.push("[2단계] 야생동물 점수 카드 규칙 — " + (variant === "standard" ? "표준(동물별 카드 선택)" : (variant === "family" ? "가족 변형(초심자) 카드" : "중급 변형 카드")));
+    lines.push("[2단계] 야생동물 점수 카드 규칙 — " + (variant === "standard" ? "표준(동물별 카드 선택)" : (variant === "family" ? "초심자 카드" : "중급자 카드")));
     lines.push(CS_ANIMAL_RULES.common);
     if (variant === "family") {
-      lines.push("- 이번 게임은 '가족 변형(초심자용)' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관, 서로 다른 무리는 맞닿을 수 없고 맞닿으면 한 무리) 크기별 점수 — 1마리 무리 2점, 2마리 무리 5점, 3마리 이상 무리 9점.");
+      lines.push("- 이번 게임은 '초심자' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관, 서로 다른 무리는 맞닿을 수 없고 맞닿으면 한 무리) 크기별 점수 — 1마리 무리 2점, 2마리 무리 5점, 3마리 이상 무리 9점.");
     } else if (variant === "intermediate") {
-      lines.push("- 이번 게임은 '중급 변형(중급자용)' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관) 크기별 점수 — 2마리 무리 5점, 3마리 무리 8점, 4마리 이상 무리 12점. 1마리짜리는 0점.");
+      lines.push("- 이번 게임은 '중급자' 카드 하나만 쓴다. 다섯 동물 모두 같은 규칙: 같은 동물이 변으로 맞닿아 이어진 무리마다(모양 무관) 크기별 점수 — 2마리 무리 5점, 3마리 무리 8점, 4마리 이상 무리 12점. 1마리짜리는 0점.");
     } else {
       CS_ANI.forEach((a) => {
         const rule = CS_ANIMAL_RULES[a.key];
@@ -1548,7 +1605,7 @@
       (variant === "standard" ? '<span class="stag">점수 카드 ' + sel[selKey] + '</span>' : '<span class="stag">변형 카드</span>') +
       (aiVal != null ? '<span class="aitag">🤖 AI 판독</span>' : '') +
       '<span class="sp">' + bd.ani[selIdx] + '<small>점</small></span></div>' +
-      '<div class="selrule">' + esc(def.rule) + '</div>' +
+      csRuleHtml(selKey, variant, variant === "standard" ? sel[selKey] : "", def) +
       '<div class="selgrid" style="grid-template-columns:repeat(' + tileCols + ',minmax(0,1fr))">';
     def.tiles.forEach((t) => {
       const n = Number(counts[t.id]) || 0;
@@ -1657,10 +1714,10 @@
           photoPanelHtml("cs") +
         '</div>' +
       '</div>';
-    scWireCount(bar, "cs", csState, () => { csSave(); csRender(); });
+    scWireCount(bar, "cs", () => csState, () => { csSave(); csRender(); });
     csWireScore();
     csRender();
-    csPhotoApi = wirePhotoPanel("cs", csState, {
+    csPhotoApi = wirePhotoPanel("cs", () => csState, {
       prompt: () => csBuildPrompt(),
       apply(json) {
         const d = csState.data[csState.active];
@@ -1681,7 +1738,7 @@
         });
         d.pine = clamp(Math.round(num(json.pinecones, d.pine)), 0, 30);
         csSave(); csRender();
-        const cardTxt = csVariant() === "standard" ? CS_ANI.map((a) => a.name + " " + csSelectedCards()[a.key]).join("·") : (csVariant() === "family" ? "가족 변형" : "중급 변형");
+        const cardTxt = csVariant() === "standard" ? CS_ANI.map((a) => a.name + " " + csSelectedCards()[a.key]).join("·") : (csVariant() === "family" ? "초심자" : "중급자");
         const tileN = Array.isArray(json.tiles) ? "타일 " + json.tiles.length + "개 판독 · " : "";
         return { note: tileN + (json.note ? String(json.note) + " · " : "") + "적용 카드 " + cardTxt };
       }
@@ -1691,7 +1748,7 @@
       const variant = csState.variant, cards = csState.cards, corridor = csState.corridor;
       csState = csBlank(csState.count); csState.players = names; csState.variant = variant; csState.cards = cards; csState.corridor = corridor;
       csSave(); csRender();
-      if (csPhotoApi) csPhotoApi.refreshKeyStatus();
+      if (csPhotoApi) csPhotoApi.resetPhoto();
       toast("새 게임을 시작했어요. 점수를 모두 지웠어요.");
     });
     $("#csRank").addEventListener("click", () => {
@@ -1948,10 +2005,10 @@
           photoPanelHtml("tt") +
         '</div>' +
       '</div>';
-    scWireCount(bar, "tt", ttrState, () => { ttrSave(); ttrRender(); });
+    scWireCount(bar, "tt", () => ttrState, () => { ttrSave(); ttrRender(); });
     ttrWireScore();
     ttrRender();
-    ttrPhotoApi = wirePhotoPanel("tt", ttrState, {
+    ttrPhotoApi = wirePhotoPanel("tt", () => ttrState, {
       prompt: TTR_PROMPT,
       apply(json) {
         const d = ttrState.data[ttrState.active];
@@ -1975,7 +2032,7 @@
       const names = ttrState.players.slice();
       ttrState = ttrBlank(ttrState.count); ttrState.players = names;
       ttrSave(); ttrRender();
-      if (ttrPhotoApi) ttrPhotoApi.refreshKeyStatus();
+      if (ttrPhotoApi) ttrPhotoApi.resetPhoto();
       toast("새 게임을 시작했어요. 점수를 모두 지웠어요.");
     });
     $("#ttRank").addEventListener("click", () => {

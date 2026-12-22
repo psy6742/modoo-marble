@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="스플렌더">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#123356"/>
+      <stop offset="1" stop-color="#1f5a8a"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf8ea"/>
+      <stop offset="1" stop-color="#efe2c2"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe27a"/>
+      <stop offset="1" stop-color="#d99a12"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <g opacity=".12" fill="#ffffff">
+    <circle cx="52" cy="58" r="26"/><circle cx="348" cy="86" r="18"/><circle cx="322" cy="196" r="10"/>
+    <circle cx="70" cy="186" r="9"/><circle cx="352" cy="440" r="22"/><circle cx="44" cy="432" r="14"/>
+  </g>
+  <!-- 개발 카드 3장 (부채꼴) -->
+  <g stroke="#b89f6a" stroke-width="4">
+    <g transform="rotate(-16 200 220)">
+      <rect x="74" y="92" width="140" height="196" rx="14" fill="url(#card)"/>
+      <rect x="88" y="106" width="112" height="168" rx="8" fill="none" stroke="#d8c79c" stroke-width="3"/>
+    </g>
+    <g transform="rotate(16 200 220)">
+      <rect x="186" y="92" width="140" height="196" rx="14" fill="url(#card)"/>
+      <rect x="200" y="106" width="112" height="168" rx="8" fill="none" stroke="#d8c79c" stroke-width="3"/>
+    </g>
+    <g>
+      <rect x="130" y="80" width="140" height="200" rx="14" fill="url(#card)"/>
+      <rect x="144" y="94" width="112" height="172" rx="8" fill="none" stroke="#d8c79c" stroke-width="3"/>
+      <!-- 다이아몬드 보석 -->
+      <polygon points="200,112 232,144 200,196 168,144" fill="#e9f4ff" stroke="#9fc2e8" stroke-width="3"/>
+      <polyline points="168,144 200,144 232,144" fill="none" stroke="#9fc2e8" stroke-width="3"/>
+      <polyline points="200,112 188,144 200,196 212,144 200,112" fill="none" stroke="#9fc2e8" stroke-width="2.5"/>
+      <!-- 비용 점 -->
+      <circle cx="162" cy="238" r="9" fill="#e0354b"/><circle cx="184" cy="238" r="9" fill="#2f6fed"/>
+      <circle cx="206" cy="238" r="9" fill="#19a974"/><circle cx="228" cy="238" r="9" fill="#2b3140"/>
+    </g>
+  </g>
+  <!-- 귀족 타일 -->
+  <g transform="rotate(-4 200 372)">
+    <rect x="124" y="336" width="152" height="52" rx="12" fill="url(#gold)" stroke="#a8730a" stroke-width="3"/>
+    <circle cx="152" cy="362" r="13" fill="#fff4c9" stroke="#a8730a" stroke-width="2.5"/>
+    <rect x="176" y="352" width="82" height="8" rx="4" fill="#7a5306" opacity=".65"/>
+    <rect x="176" y="366" width="56" height="8" rx="4" fill="#7a5306" opacity=".45"/>
+  </g>
+  <!-- 보석 6종 -->
+  <g stroke-width="3" stroke-linejoin="round">
+    <polygon points="86,420 118,420 134,446 118,478 86,478 70,446" fill="#19a974" stroke="#0f6b4b"/>
+    <polygon points="86,420 118,420 110,446 78,446" fill="#5fe0ae" stroke="none" opacity=".75"/>
+    <polygon points="152,414 186,414 204,442 186,478 152,478 134,442" fill="#2f6fed" stroke="#1a45a6"/>
+    <polygon points="152,414 186,414 178,442 144,442" fill="#8fb6ff" stroke="none" opacity=".75"/>
+    <polygon points="220,420 252,420 268,446 252,478 220,478 204,446" fill="#e0354b" stroke="#99202f"/>
+    <polygon points="220,420 252,420 244,446 212,446" fill="#ff8f9c" stroke="none" opacity=".75"/>
+    <polygon points="286,420 316,420 330,446 316,478 286,478 270,446" fill="#eaf4ff" stroke="#9fc2e8"/>
+    <polygon points="286,420 316,420 308,446 278,446" fill="#ffffff" stroke="none"/>
+    <polygon points="348,424 374,424 386,446 374,476 348,476 336,446" fill="#2b3140" stroke="#12161f"/>
+    <polygon points="348,424 374,424 366,446 340,446" fill="#6b7385" stroke="none" opacity=".7"/>
+  </g>
+</svg>

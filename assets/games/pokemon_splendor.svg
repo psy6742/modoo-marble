@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="포켓몬 스플렌더">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6f5ff"/>
+      <stop offset="1" stop-color="#9fd4ff"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef4fb"/>
+    </linearGradient>
+    <clipPath id="ballTop">
+      <rect x="-90" y="-90" width="180" height="90"/>
+    </clipPath>
+    <clipPath id="ballBottom">
+      <rect x="-90" y="0" width="180" height="90"/>
+    </clipPath>
+  </defs>
+  <rect width="400" height="500" fill="url(#sky)"/>
+  <g opacity=".22" fill="#ffffff">
+    <circle cx="56" cy="64" r="28"/><circle cx="344" cy="92" r="20"/><circle cx="330" cy="420" r="26"/><circle cx="62" cy="410" r="16"/>
+  </g>
+  <!-- 진화 카드 3장 -->
+  <g stroke="#a9c6e4" stroke-width="4">
+    <g transform="rotate(-15 200 216)">
+      <rect x="70" y="78" width="140" height="196" rx="14" fill="url(#card)"/>
+      <rect x="84" y="92" width="112" height="168" rx="8" fill="none" stroke="#c9dcf0" stroke-width="3"/>
+      <polygon points="140,112 168,140 140,182 112,140" fill="#ffd23f" stroke="#c78f0a" stroke-width="3"/>
+    </g>
+    <g transform="rotate(15 200 216)">
+      <rect x="190" y="78" width="140" height="196" rx="14" fill="url(#card)"/>
+      <rect x="204" y="92" width="112" height="168" rx="8" fill="none" stroke="#c9dcf0" stroke-width="3"/>
+      <circle cx="260" cy="140" r="26" fill="#43a047" stroke="#22682a" stroke-width="3"/>
+    </g>
+    <g>
+      <rect x="130" y="86" width="140" height="200" rx="14" fill="url(#card)"/>
+      <rect x="144" y="100" width="112" height="172" rx="8" fill="none" stroke="#c9dcf0" stroke-width="3"/>
+      <!-- 번개 모양 -->
+      <polygon points="212,112 178,158 199,158 185,200 224,150 202,150" fill="#ffd23f" stroke="#c78f0a" stroke-width="3" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <!-- 몬스터볼 보석 -->
+  <g transform="translate(200 356)">
+    <circle r="78" fill="#ffffff" stroke="#22304a" stroke-width="6"/>
+    <g clip-path="url(#ballTop)">
+      <circle r="78" fill="#e53935"/>
+      <ellipse cx="-26" cy="-46" rx="24" ry="14" fill="#ff8f8a" opacity=".8" transform="rotate(-28 -26 -46)"/>
+    </g>
+    <g clip-path="url(#ballBottom)">
+      <rect x="-78" y="-20" width="156" height="100" fill="#f4f8ff"/>
+    </g>
+    <rect x="-78" y="-13" width="156" height="26" fill="#22304a"/>
+    <circle r="27" fill="#ffffff" stroke="#22304a" stroke-width="6"/>
+    <circle r="12" fill="#d4def0" stroke="#22304a" stroke-width="4"/>
+  </g>
+  <!-- 보석 4종 -->
+  <g stroke-width="3" stroke-linejoin="round">
+    <polygon points="60,436 82,436 92,456 82,478 60,478 50,456" fill="#2f6fed" stroke="#1a45a6"/>
+    <polygon points="60,436 82,436 76,456 54,456" fill="#8fb6ff" stroke="none" opacity=".8"/>
+    <polygon points="318,436 340,436 350,456 340,478 318,478 308,456" fill="#19a974" stroke="#0f6b4b"/>
+    <polygon points="318,436 340,436 334,456 312,456" fill="#5fe0ae" stroke="none" opacity=".8"/>
+    <polygon points="104,442 126,442 136,458 126,478 104,478 94,458" fill="#e0354b" stroke="#99202f"/>
+    <polygon points="296,442 274,442 264,458 274,478 296,478 306,458" fill="#2b3140" stroke="#12161f"/>
+  </g>
+</svg>
