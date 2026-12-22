@@ -984,6 +984,260 @@
   .hint-count b{ color:var(--royal-dark); }
 </style>
 
+<style id="v7style">
+  /* =========================================================
+     v7 — 캐스캐디아 '안 A · 동물 탭 전환형' · 티켓 투 라이드 유럽 '2열 분할'
+     · 오른쪽 AI 사진 패널(340px) 상시 노출 · 1180×690 스크롤 0
+     · 설명서 하단 쪽 이동 버튼을 우측으로 · 핀치 확대 · 키보드 밀림 방지
+     ========================================================= */
+  #viewGame .sc-app{ gap:6px; }
+  #viewGame .sc-strip .sc-pcard{ height:34px; padding:0 9px 0 15px; gap:6px; }
+  #viewGame .sc-pcard input{ font-size:16px; padding:0; }
+  #viewGame .sc-pcard .tot{ font-size:16px; }
+  #viewGame .sc-main{ grid-template-columns:minmax(0,1fr) 340px; gap:8px; }
+  #viewGame .sc-panel{ border-radius:14px; }
+  #viewGame .phead{ height:36px; padding:0 10px; border-bottom:2px solid #eef3fa; flex:0 0 auto; background:linear-gradient(180deg,#fbfdff,#f4f9ff); }
+  #viewGame .phead h2{ font-size:14.5px; }
+  #viewGame .phead .who{ margin-left:6px; font-size:12px; font-weight:800; color:var(--ink-soft); }
+  #viewGame .sc-body{ padding:4px 6px; gap:3px; overflow:hidden; display:flex; flex-direction:column; }
+  #viewGame .sc-sec{ border:1.5px solid #e3ecf8; border-radius:11px; padding:3px 8px 4px; background:#fbfdff; }
+  #viewGame .sc-sech{ display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:900; color:var(--ink); margin-bottom:1px; min-height:18px; }
+  #viewGame .sc-sech small{ font-size:11px; font-weight:800; color:#8fa0b8; white-space:nowrap; margin-left:0; }
+  #viewGame .sc-sech .push{ margin-left:auto; }
+
+  /* 캐스캐디아: 점수 카드 변형 칩 (표준/가족/중급) */
+  #viewGame .cs-variant{ display:inline-flex; gap:3px; margin-left:auto; }
+  #viewGame .cs-variant button{ height:20px; padding:0 9px; border-radius:7px; border:1.5px solid #dbe6f4; background:#fff; font-size:11px; font-weight:900; color:#5b6f8a; }
+  #viewGame .cs-variant button.on{ background:var(--royal); border-color:var(--royal-dark); color:#fff; }
+
+  /* ① 야생동물 점수 카드 — 5동물 가로 한 줄 콤팩트 칩 */
+  #csScore .cchips{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+  #csScore .cchip2{ display:flex; align-items:center; gap:3px; height:30px; padding:0 4px 0 7px; border-radius:9px; background:#fff; border:1.5px solid #dfe9f6; min-width:0; }
+  #csScore .cchip2 .anm{ font-size:12.5px; font-weight:900; color:#31465f; white-space:nowrap; flex:0 0 auto; }
+  #csScore .cchip2 .cseg{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; background:#eef4fc; border-radius:7px; padding:2px; flex:1; min-width:0; margin-left:auto; }
+  #csScore .cchip2 .cseg button{ height:22px; border-radius:5px; font-size:12px; font-weight:900; color:#6b7f99; }
+  #csScore .cchip2 .cseg button.on{ background:var(--royal); color:#fff; box-shadow:0 1px 3px rgba(18,35,61,.25); }
+  #csScore .cchip2 .cseg button:disabled{ opacity:.4; }
+
+  /* ② 동물 탭 (곰·매·여우·엘크·연어) */
+  #csScore .atabs{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; flex:0 0 auto; }
+  #csScore .atab{ position:relative; height:44px; border-radius:12px; background:#fff; border:2px solid #dbe7f6; box-shadow:0 2px 0 rgba(18,35,61,.06); display:flex; align-items:center; gap:5px; padding:0 9px; min-width:0; text-align:left; }
+  #csScore .atab .ico{ font-size:18px; line-height:1; flex:0 0 auto; }
+  #csScore .atab .nm{ font-size:14px; font-weight:900; color:#31465f; white-space:nowrap; }
+  #csScore .atab .cc{ display:inline-flex; width:17px; height:17px; border-radius:5px; background:#e8f0fc; color:var(--royal-dark); font-size:10.5px; font-style:normal; font-weight:900; align-items:center; justify-content:center; flex:0 0 auto; }
+  #csScore .atab .sc{ margin-left:auto; font-size:17px; font-weight:900; color:var(--royal-dark); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #csScore .atab .sc small{ font-size:10px; font-weight:800; color:var(--ink-soft); margin-left:1px; }
+  #csScore .atab:active{ transform:translateY(1px); box-shadow:none; }
+  #csScore .atab.on{ z-index:3; background:linear-gradient(180deg,#2f6bf0,#1b4fd8); border-color:#1540b4; box-shadow:0 3px 0 #10328f, 0 6px 14px rgba(27,79,216,.26); }
+  #csScore .atab.on .nm{ color:#fff; }
+  #csScore .atab.on .cc{ background:rgba(255,255,255,.24); color:#fff; }
+  #csScore .atab.on .sc{ color:#fff; }
+  #csScore .atab.on .sc small{ color:rgba(255,255,255,.85); }
+  #csScore .atab.on::after{ content:""; position:absolute; left:50%; bottom:-7px; width:12px; height:12px; background:#1b4fd8; border-right:2px solid #1540b4; border-bottom:2px solid #1540b4; transform:translateX(-50%) rotate(45deg); border-radius:0 0 3px 0; }
+
+  /* ③ 선택 동물 — 기준 문장 전체 + 48px 큰 +/− 타일 */
+  #csScore .selsec{ padding:3px 8px 5px; display:flex; flex-direction:column; flex:1 0 auto; min-height:0; position:relative; z-index:1; }
+  #csScore .selhead{ display:flex; align-items:center; gap:7px; min-height:20px; }
+  #csScore .selhead .sn{ font-size:14.5px; font-weight:900; color:var(--ink); white-space:nowrap; display:flex; align-items:center; gap:5px; }
+  #csScore .selhead .sn .cchip{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:5px; background:var(--royal); color:#fff; font-size:11px; font-style:normal; font-weight:900; }
+  #csScore .selhead .stag{ font-size:10.5px; font-weight:900; color:var(--royal-dark); background:#e8f0fc; border-radius:999px; padding:1px 8px; white-space:nowrap; }
+  #csScore .selhead .aitag{ font-size:10.5px; font-weight:900; color:#6a3de0; background:#f1e9ff; border-radius:999px; padding:1px 7px; white-space:nowrap; }
+  #csScore .selhead .sp{ margin-left:auto; font-size:17px; font-weight:900; color:var(--royal-dark); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #csScore .selhead .sp small{ font-size:11px; color:var(--ink-soft); font-weight:800; margin-left:1px; }
+  #csScore .selrule{ margin-top:2px; font-size:12.5px; line-height:1.3; font-weight:800; color:#3f536d; background:#f3f8ff; border:1px solid #e3edfa; border-radius:8px; padding:2px 8px; word-break:keep-all; overflow-wrap:anywhere; }
+  #csScore .selgrid{ margin-top:4px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; flex:1 1 auto; }
+  #csScore .bigtile{ display:flex; flex-direction:column; justify-content:space-between; gap:2px; background:#fff; border:1.5px solid #dbe7f6; border-radius:11px; padding:3px 6px 4px; box-shadow:0 1px 0 rgba(18,35,61,.05); }
+  #csScore .bigtile .lb{ display:flex; align-items:center; gap:4px; font-size:12.5px; font-weight:900; color:#31465f; white-space:nowrap; line-height:16px; }
+  #csScore .bigtile .lb .pt{ margin-left:auto; color:var(--royal-dark); font-variant-numeric:tabular-nums; }
+  #csScore .bigtile .ctl{ display:flex; align-items:center; gap:4px; }
+  #csScore .bstp{ width:48px; height:48px; border-radius:11px; background:#fff; border:2px solid #cfdff2; box-shadow:0 2px 0 #c3d5ea; font-weight:900; font-size:26px; color:var(--royal-dark); display:flex; align-items:center; justify-content:center; line-height:1; padding:0; flex:0 0 auto; }
+  #csScore .bstp:active{ transform:translateY(1px); box-shadow:none; }
+  #csScore .bval{ flex:1; min-width:0; height:48px; display:flex; align-items:center; justify-content:center; border-radius:9px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:22px; font-variant-numeric:tabular-nums; color:var(--ink); }
+  #csScore .bigtile.bonus{ background:#f5f9fd; border-color:#dfe9f6; }
+  #csScore .bigtile.bonus.on{ background:#f2fbf5; border-color:#bfe6cf; }
+  #csScore .bonchk{ height:48px; display:flex; align-items:center; justify-content:center; border-radius:10px; font-size:13.5px; font-weight:900; color:#98a8bc; background:#f1f5fa; white-space:nowrap; }
+  #csScore .bigtile.bonus.on .bonchk{ color:#1c6b41; background:#e2f6e9; }
+
+  /* ④ 서식지 광역 지형 — 5칸 가로 타일 */
+  #csScore .habgrid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+  #csScore .habgrid .tile{ display:flex; flex-direction:column; justify-content:space-between; background:#fff; border:1.5px solid #dbe7f6; border-radius:9px; padding:1px 5px; gap:0; box-shadow:0 1px 0 rgba(18,35,61,.05); }
+  #csScore .habgrid .tile .lb{ display:flex; align-items:center; gap:3px; font-size:11.5px; font-weight:900; color:#3f536d; white-space:nowrap; line-height:15px; }
+  #csScore .habgrid .tile .lb .nm{ display:flex; align-items:center; gap:3px; white-space:nowrap; }
+  #csScore .habgrid .tile .lb .pt{ margin-left:auto; color:var(--royal-dark); font-variant-numeric:tabular-nums; }
+  #csScore .habgrid .tile .ctl{ display:flex; align-items:center; gap:3px; }
+  #csScore .habgrid .tile .stp{ width:44px; height:44px; border-radius:9px; background:#fff; border:2px solid #cfdff2; box-shadow:0 2px 0 #c3d5ea; font-weight:900; font-size:22px; color:var(--royal-dark); display:flex; align-items:center; justify-content:center; line-height:1; padding:0; flex:0 0 auto; }
+  #csScore .habgrid .tile .stp:active{ transform:translateY(1px); box-shadow:none; }
+  #csScore .habgrid .tile .val{ flex:0 0 auto; width:40px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:8px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:17px; font-variant-numeric:tabular-nums; color:var(--ink); }
+  #csScore .bonchip{ font-size:10px; font-weight:900; color:#1c6b41; background:#eafaf1; border-radius:999px; padding:1px 5px; white-space:nowrap; }
+  #csScore .bonchip.zero{ color:#98a8bc; background:#f1f5fa; }
+  #csScore .sc-sec.off .habgrid{ opacity:.4; }
+  #csScore .sc-sec.off .habgrid .stp{ pointer-events:none; }
+
+  /* ⑤ 남은 솔방울 — 한 줄 큰 +/− */
+  #csScore .pinesec{ padding:1px 8px 2px; }
+  #csScore .pinerow{ display:flex; align-items:center; gap:4px; }
+  #csScore .pinerow .pnm{ font-size:13.5px; font-weight:900; color:#31465f; white-space:nowrap; margin-right:8px; }
+  #csScore .pinerow .pnm small{ font-size:11px; font-weight:800; color:#8fa0b8; margin-left:5px; }
+  #csScore .pinerow .stp{ width:44px; height:44px; border-radius:9px; background:#fff; border:2px solid #cfdff2; box-shadow:0 2px 0 #c3d5ea; font-weight:900; font-size:22px; color:var(--royal-dark); display:flex; align-items:center; justify-content:center; line-height:1; padding:0; }
+  #csScore .pinerow .stp:active{ transform:translateY(1px); box-shadow:none; }
+  #csScore .pinerow .val{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:8px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:18px; font-variant-numeric:tabular-nums; }
+  #csScore .pinerow .pres{ font-size:15px; font-weight:900; color:var(--royal-dark); margin-left:10px; white-space:nowrap; }
+  #csScore .pinerow .pres small{ font-size:11px; font-weight:800; color:#8fa0b8; margin-left:4px; }
+
+  /* ⑥ 합계 바 (고정) */
+  #csScore .totalbar, #ttScore .totalbar{ margin-top:auto; display:flex; align-items:center; gap:10px; height:44px; padding:0 14px; border-radius:11px; background:linear-gradient(180deg,#eef6ff,#dfeeff); border:2px solid #bcd6f5; box-shadow:0 2px 0 rgba(18,35,61,.06); flex:0 0 auto; }
+  #csScore .totalbar .tlab, #ttScore .totalbar .tlab{ font-size:15px; font-weight:900; color:var(--ink); white-space:nowrap; }
+  #csScore .totalbar .tbreak, #ttScore .totalbar .tbreak{ font-size:12.5px; font-weight:800; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #csScore .totalbar .tbreak b, #ttScore .totalbar .tbreak b{ color:#31465f; }
+  #csScore .totalbar .tval, #ttScore .totalbar .tval{ margin-left:auto; font-size:26px; font-weight:900; color:var(--royal-dark); font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1; }
+  #csScore .totalbar .tval small, #ttScore .totalbar .tval small{ font-size:14px; font-weight:900; color:var(--ink-soft); margin-left:2px; }
+
+  /* 오른쪽 AI 사진 패널 (상시 노출) */
+  #viewGame .ai-panel .phead h2{ font-size:14px; }
+  #viewGame .ai-panel .ai-sub{ font-size:10px; font-weight:900; color:#6a3de0; background:#f1e9ff; border-radius:999px; padding:2px 7px; margin-left:auto; white-space:nowrap; }
+  #viewGame .ai-panel .sc-body{ padding:6px; gap:6px; }
+  #viewGame .ai-panel .photo-box{ flex:1; min-height:0; border:2px dashed #c9daee; border-radius:12px; background:#f7faff; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; padding:8px; text-align:center; }
+  #viewGame .ai-panel .photo-box img{ max-width:100%; max-height:100%; display:block; border-radius:8px; object-fit:contain; }
+  #viewGame .ai-panel .photo-box .ph{ font-size:12.5px; font-weight:800; color:#8fa0b8; text-align:center; line-height:1.5; word-break:keep-all; }
+  #viewGame .ai-panel .photo-actions{ display:flex; flex-direction:column; gap:6px; flex:0 0 auto; }
+  #viewGame .pbtn{ display:flex; align-items:center; justify-content:center; gap:6px; width:100%; height:44px; border-radius:11px; font-weight:900; font-size:13.5px; border:2px solid #cfdff2; background:#fff; color:var(--royal-dark); box-shadow:0 2px 0 #c3d5ea; white-space:nowrap; }
+  #viewGame .pbtn.primary{ background:linear-gradient(180deg,#2f6bf0,#1b4fd8); border-color:#1540b4; color:#fff; box-shadow:0 2px 0 #10328f; }
+  #viewGame .pbtn:active{ transform:translateY(1px); box-shadow:none; }
+  #viewGame .pbtn:disabled{ opacity:.55; }
+  #viewGame .ai-panel .sc-status{ flex:0 0 auto; max-height:96px; overflow:auto; border:1.5px solid #bfe6cf; background:#f4fcf7; border-radius:11px; padding:5px 8px; font-size:11px; font-weight:800; color:#2c5a43; line-height:1.4; }
+  #viewGame .ai-panel .sc-status:empty{ display:none; }
+  #viewGame .ai-panel .sc-status.ok{ color:#155e38; }
+  #viewGame .ai-panel .sc-status.err{ color:#9b2c2c; background:#fff3f3; border-color:#f1c8c8; }
+  #viewGame .ai-panel .sc-status .sc-btn{ height:26px; padding:0 8px; font-size:11px; margin-left:4px; box-shadow:none; }
+
+  /* 티켓 투 라이드 유럽: 2열 분할 — 왼쪽 점수 · 오른쪽 AI 사진 */
+  #ttScore .routesum{ margin-left:auto; font-size:14px; font-weight:900; color:var(--royal-dark); white-space:nowrap; }
+  #ttScore .routesum b{ font-size:19px; }
+  #ttScore .routegrid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px 8px; }
+  #ttScore .rtile{ display:flex; flex-direction:column; justify-content:space-between; background:#fff; border:1.5px solid #dbe7f6; border-radius:11px; padding:3px 6px 4px; gap:3px; box-shadow:0 1px 0 rgba(18,35,61,.05); }
+  #ttScore .rtile .lb{ display:flex; align-items:center; gap:4px; font-size:13.5px; line-height:18px; font-weight:900; color:#3f536d; white-space:nowrap; }
+  #ttScore .rtile .lb .nm{ display:flex; align-items:center; gap:4px; white-space:nowrap; }
+  #ttScore .rtile .lb .sp{ margin-left:auto; }
+  #ttScore .rtile .lb .pt{ color:var(--royal-dark); }
+  #ttScore .rtile .ctl{ display:flex; align-items:center; gap:4px; }
+  #ttScore .rtile .stp, #ttScore .wgrid .tile .stp{ width:48px; height:48px; border-radius:11px; background:#fff; border:2px solid #cfdff2; box-shadow:0 2px 0 #c3d5ea; font-weight:900; font-size:26px; color:var(--royal-dark); display:flex; align-items:center; justify-content:center; line-height:1; padding:0; flex:0 0 auto; }
+  #ttScore .rtile .stp:active, #ttScore .wgrid .tile .stp:active{ transform:translateY(1px); box-shadow:none; }
+  #ttScore .rtile .val{ flex:1; min-width:0; height:48px; display:flex; align-items:center; justify-content:center; border-radius:10px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:22px; font-variant-numeric:tabular-nums; color:var(--ink); }
+  #ttScore .rtile .res{ font-size:15px; font-weight:900; color:var(--royal-dark); white-space:nowrap; margin-left:2px; font-variant-numeric:tabular-nums; }
+  #ttScore .tixgrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #ttScore .tixcol{ border:1.5px solid #dbe7f6; border-radius:11px; background:#fff; padding:4px 8px 5px; }
+  #ttScore .tixcol.done{ border-color:#bfe6cf; background:#fbfffc; }
+  #ttScore .tixcol.fail{ border-color:#f1d2d2; background:#fffdfd; }
+  #ttScore .tixhead{ display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:900; color:#31465f; margin-bottom:3px; white-space:nowrap; }
+  #ttScore .tixhead .tixsum{ margin-left:auto; font-size:18px; font-weight:900; color:var(--royal-dark); font-variant-numeric:tabular-nums; }
+  #ttScore .tixcol.fail .tixhead .tixsum{ color:#b03a3a; }
+  #ttScore .tixrow{ display:flex; align-items:center; gap:6px; }
+  #ttScore .tixinp{ flex:1; min-width:0; height:44px; border-radius:10px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:16px; padding:0 10px; text-align:right; }
+  #ttScore .tixinp:focus{ outline:none; border-color:var(--royal); background:#fff; }
+  #ttScore .addbtn{ flex:0 0 auto; height:44px; padding:0 18px; border-radius:10px; background:var(--royal); color:#fff; font-weight:900; font-size:15px; border:2px solid var(--royal-dark); box-shadow:0 2px 0 #10328f; }
+  #ttScore .addbtn:active{ transform:translateY(1px); box-shadow:none; }
+  #ttScore .chips{ display:flex; flex-wrap:wrap; gap:4px 5px; align-items:center; margin-top:4px; min-height:30px; min-width:0; flex:1; }
+  #ttScore .chip{ display:inline-flex; align-items:center; gap:3px; height:30px; padding:0 3px 0 10px; border-radius:999px; font-size:13px; font-weight:900; font-variant-numeric:tabular-nums; background:#eafaf1; color:#155e38; border:1.5px solid #b8e5c8; }
+  #ttScore .tixcol.fail .chip{ background:#fff3f3; color:#9b2c2c; border-color:#f1c4c4; }
+  #ttScore .chip button{ width:22px; height:22px; border-radius:50%; border:none; background:rgba(0,0,0,.09); font-size:11px; font-weight:900; color:inherit; display:flex; align-items:center; justify-content:center; padding:0; }
+  #ttScore .chips .empty{ font-size:12px; font-weight:800; color:#a5b3c6; white-space:nowrap; }
+  #ttScore .twogrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #ttScore .wgrid .tile{ display:flex; flex-direction:column; justify-content:space-between; background:#fff; border:1.5px solid #dbe7f6; border-radius:11px; padding:3px 6px 4px; gap:3px; box-shadow:0 1px 0 rgba(18,35,61,.05); }
+  #ttScore .wgrid .tile .lb{ display:flex; align-items:center; gap:4px; font-size:13.5px; line-height:18px; font-weight:900; color:#3f536d; white-space:nowrap; }
+  #ttScore .wgrid .tile .lb .sp{ margin-left:auto; }
+  #ttScore .wgrid .tile .lb .pt{ color:var(--royal-dark); }
+  #ttScore .wgrid .tile .ctl{ display:flex; align-items:center; gap:4px; }
+  #ttScore .wgrid .tile .val{ flex:1; min-width:0; height:48px; display:flex; align-items:center; justify-content:center; border-radius:10px; border:2px solid #dbe6f4; background:#f8fbff; font-weight:900; font-size:22px; font-variant-numeric:tabular-nums; color:var(--ink); }
+  #ttScore .wgrid .tile .res{ font-size:16px; font-weight:900; color:var(--royal-dark); margin-left:4px; white-space:nowrap; }
+  #ttScore .exbtn{ height:48px; padding:0 22px; border-radius:11px; font-weight:900; font-size:15px; border:2px solid #dbe6f4; background:#fff; color:#6b7f99; box-shadow:0 2px 0 #d5e0ee; margin-left:auto; }
+  #ttScore .exbtn.on{ background:linear-gradient(180deg,#ffd76a,#f5b21c); border-color:#e0a10c; color:#4a3300; box-shadow:0 2px 0 #c98d06; }
+  #ttScore .exbtn:active{ transform:translateY(1px); box-shadow:none; }
+
+  /* 좁은 화면(iPad 1024×660 등)에서도 스크롤 0으로 들어가게 살짝 조밀하게 */
+  @media (max-width:1100px){
+    #viewGame .sc-app{ gap:5px; }
+    #viewGame .sc-main{ grid-template-columns:minmax(0,1fr) 300px; gap:6px; }
+    #viewGame .sc-body{ padding:3px 5px; gap:2px; }
+    #viewGame .sc-sec{ padding:2px 6px 3px; }
+    #viewGame .sc-sech{ font-size:11.5px; min-height:17px; gap:4px; }
+    #viewGame .sc-sech small{ font-size:10px; }
+    #viewGame .cs-variant button{ height:18px; padding:0 6px; font-size:10px; }
+    #csScore .cchips{ gap:4px; }
+    #csScore .cchip2{ height:27px; padding:0 3px 0 5px; }
+    #csScore .cchip2 .anm{ font-size:11px; }
+    #csScore .cchip2 .cseg{ padding:1.5px; }
+    #csScore .cchip2 .cseg button{ height:20px; font-size:11px; }
+    #csScore .atabs{ gap:4px; }
+    #csScore .atab{ height:38px; padding:0 6px; gap:3px; border-radius:10px; }
+    #csScore .atab .ico{ font-size:15px; }
+    #csScore .atab .nm{ font-size:12.5px; }
+    #csScore .atab .cc{ width:15px; height:15px; font-size:9.5px; }
+    #csScore .atab .sc{ font-size:15px; }
+    #csScore .selhead{ min-height:18px; gap:5px; }
+    #csScore .selhead .sn{ font-size:13px; }
+    #csScore .selhead .stag, #csScore .selhead .aitag{ font-size:9.5px; padding:1px 6px; }
+    #csScore .selhead .sp{ font-size:15px; }
+    #csScore .selrule{ font-size:11.5px; padding:1px 6px; }
+    #csScore .selgrid{ gap:4px; margin-top:3px; }
+    #csScore .bigtile{ padding:2px 4px 3px; border-radius:9px; }
+    #csScore .bigtile .lb{ font-size:11.5px; line-height:15px; }
+    #csScore .bstp{ width:44px; height:44px; font-size:23px; border-radius:9px; }
+    #csScore .bval{ height:44px; font-size:19px; }
+    #csScore .bonchk{ height:44px; font-size:12px; }
+    #csScore .habgrid{ gap:4px; }
+    #csScore .habgrid .tile{ padding:1px 3px; }
+    #csScore .habgrid .tile .lb{ font-size:10.5px; gap:2px; }
+    #csScore .habgrid .tile .stp{ width:34px; height:40px; font-size:19px; border-radius:8px; }
+    #csScore .habgrid .tile .val{ width:28px; height:40px; font-size:14px; border-radius:7px; }
+    #csScore .bonchip{ font-size:9px; padding:0 4px; }
+    #csScore .pinerow .pnm{ font-size:12.5px; margin-right:4px; }
+    #csScore .pinerow .stp{ width:40px; height:40px; font-size:20px; }
+    #csScore .pinerow .val{ width:40px; height:40px; font-size:16px; }
+    #csScore .pinerow .pres{ font-size:14px; margin-left:6px; }
+    #csScore .totalbar, #ttScore .totalbar{ height:40px; padding:0 10px; gap:8px; }
+    #csScore .totalbar .tlab, #ttScore .totalbar .tlab{ font-size:14px; }
+    #csScore .totalbar .tbreak, #ttScore .totalbar .tbreak{ font-size:11.5px; }
+    #csScore .totalbar .tval, #ttScore .totalbar .tval{ font-size:23px; }
+    #viewGame .ai-panel .sc-body{ padding:5px; gap:5px; }
+    #viewGame .pbtn{ height:40px; font-size:12.5px; }
+    #viewGame .ai-panel .photo-box .ph{ font-size:11.5px; }
+    #viewGame .ai-panel .sc-status{ font-size:10.5px; max-height:78px; }
+    #ttScore .routegrid{ gap:5px 6px; }
+    #ttScore .rtile{ padding:2px 4px 3px; border-radius:9px; gap:2px; }
+    #ttScore .rtile .lb, #ttScore .wgrid .tile .lb{ font-size:12px; line-height:16px; }
+    #ttScore .rtile .stp, #ttScore .wgrid .tile .stp{ width:42px; height:42px; font-size:22px; border-radius:9px; }
+    #ttScore .rtile .val, #ttScore .wgrid .tile .val{ height:42px; font-size:19px; }
+    #ttScore .rtile .res{ font-size:13px; }
+    #ttScore .routesum{ font-size:12px; }
+    #ttScore .routesum b{ font-size:16px; }
+    #ttScore .tixgrid{ gap:6px; }
+    #ttScore .tixcol{ padding:3px 6px 4px; border-radius:9px; }
+    #ttScore .tixhead{ font-size:12px; margin-bottom:2px; }
+    #ttScore .tixhead .tixsum{ font-size:16px; }
+    #ttScore .tixinp, #ttScore .addbtn{ height:40px; }
+    #ttScore .addbtn{ font-size:14px; padding:0 14px; }
+    #ttScore .chips{ min-height:26px; margin-top:3px; gap:3px 4px; }
+    #ttScore .chip{ height:26px; font-size:12px; }
+    #ttScore .chip button{ width:19px; height:19px; font-size:10px; }
+    #ttScore .exbtn{ height:42px; font-size:14px; padding:0 16px; }
+    #ttScore .wgrid .tile .res{ font-size:14px; }
+  }
+
+  /* 설명서 뷰어 v7 — 하단 쪽 이동 버튼을 우측으로 · 핀치 확대 */
+  .rb-foot-hint{ font-size:11px; font-weight:800; color:#8fa0b8; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rb-pgnav{ margin-left:auto; display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+  .rb-imgwrap{ touch-action:pan-x pan-y; -webkit-user-select:none; user-select:none; }
+  .rb-imgwrap img{ -webkit-user-drag:none; }
+
+  /* v7: 키보드(입력 포커스) 상태 — 화면 밀림 대신 점수 입력칸만 스크롤해서 보이게 */
+  body.kbd-open #viewGame .sc-body{ overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  body.kbd-open #viewGame .sc-sec{ flex:0 0 auto; }
+  body.kbd-open #viewGame .totalbar{ display:none; }
+  /* iOS가 입력 칸 포커스 때 화면을 자동 확대하지 않도록 입력 글씨는 16px 이상 유지 */
+  #viewGame input, #viewGame select, #viewGame textarea{ font-size:16px; }
+  #viewModoo .cnt{ font-size:16px; }
+</style>
+
 </head>
 <body>
 <section id="viewHome" class="view hg" aria-label="우리 집 보드게임 홈">
@@ -1298,10 +1552,12 @@
       <div class="rb-page" id="rbPage" tabindex="0"></div>
     </div>
     <div class="rb-foot">
-      <button type="button" id="rbPrev">◀ 이전 쪽</button>
-      <span class="pgno" id="rbPageNo">1 / 1쪽</span>
-      <button type="button" id="rbNext">다음 쪽 ▶</button>
-      <button type="button" class="rb-done" id="rbClose2">닫기</button>
+      <span class="rb-foot-hint" id="rbFootHint">📄 두 손가락으로 벌리면 이 쪽 이미지가 확대돼요 · 확대 후 한 손가락으로 밀어 보세요</span>
+      <div class="rb-pgnav">
+        <button type="button" id="rbPrev">◀ 이전 쪽</button>
+        <span class="pgno" id="rbPageNo">1 / 1쪽</span>
+        <button type="button" id="rbNext">다음 쪽 ▶</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2081,6 +2337,8 @@
       const cur = Number(c.counts[v]) || 0;
       c.counts[v] = clamp(cur + d, 0, 999);
       renderCash();
+      // v7: 권종 +/− 버튼도 상단 플레이어 카드·참여자별 현금을 즉시 갱신 (기존에는 renderCash만 불러 카드·목록이 안 바뀜)
+      updatePlayers();
       save();
     });
     wrap.addEventListener("input", e => {
@@ -2878,6 +3136,10 @@
      ========================================================= */
   const rbEl = $("#hgRulebook");
   const rbState = { book: null, page: 0, query: "", matches: [], cur: -1, zoom: 1, textMode: false };
+  /* v7: 설명서 원본 이미지 자체를 핀치(두 손가락)로 확대·이동하기 위한 상태 */
+  let rbZoom = 1;        // 1 = 맞춤, 1 초과 ~ 4 (연속 배율)
+  let rbBaseW = 0;       // 맞춤 상태에서의 이미지 표시 너비(px) — 확대 배율의 기준
+  let rbPinch = null;    // 핀치 제스처 시작 시점 { zoom, dist }
   const rbSearch = $("#rbSearch");
   const rbPageEl = $("#rbPage");
   const rbTocEl = $("#rbToc");
@@ -2923,7 +3185,7 @@
     const book = window.RULEBOOKS && window.RULEBOOKS[id];
     if (!book) { showToast("규칙서를 불러오지 못했어요."); return; }
     rbState.book = book; rbState.page = 0; rbState.query = ""; rbState.matches = []; rbState.cur = -1;
-    rbState.zoom = 1; rbState.textMode = !book.imgBase;
+    rbState.zoom = 1; rbZoom = 1; rbBaseW = 0; rbPinch = null; rbState.textMode = !book.imgBase;
     rbSearch.value = "";
     $("#rbTitle").textContent = "📖 " + book.title;
     $("#rbSub").textContent = book.sub || "";
@@ -2958,9 +3220,88 @@
     });
   }
 
+  /* v7: 이미지 자체를 확대한다 — 페이지를 다시 그리지 않고(imgwrap/img) 너비를 바꿔 스크롤로 이동하게 함
+     anchor({x,y})는 화면 좌표(viewport 기준)로, 그 지점 아래의 같은 부분이 확대 후에도 같은 자리에 오게 스크롤을 맞춘다. */
+  function rbApplyZoom(z, anchor) {
+    const wrap = $("#rbImgWrap"), img = $("#rbImg");
+    if (!wrap || !img) return;
+    z = Math.max(1, Math.min(4, z));
+    const ir0 = img.getBoundingClientRect();
+    let ratioX = 0.5, ratioY = 0.5;
+    if (anchor && ir0.width > 0 && ir0.height > 0) {
+      ratioX = (anchor.x - ir0.left) / ir0.width;
+      ratioY = (anchor.y - ir0.top) / ir0.height;
+    }
+    if (rbZoom <= 1.001 && z > 1.001) rbBaseW = ir0.width || wrap.clientWidth - 12;
+    rbZoom = z;
+    if (z <= 1.001) {
+      rbZoom = 1;
+      wrap.classList.add("fit");
+      img.style.width = ""; img.style.height = ""; img.style.maxHeight = "";
+      wrap.scrollLeft = 0; wrap.scrollTop = 0;
+    } else {
+      wrap.classList.remove("fit");
+      img.style.maxHeight = "none"; img.style.height = "auto";
+      img.style.width = Math.max(40, Math.round(rbBaseW * z)) + "px";
+      const ir1 = img.getBoundingClientRect(), wr1 = wrap.getBoundingClientRect();
+      const imgLeft = (ir1.left - wr1.left) + wrap.scrollLeft;
+      const imgTop = (ir1.top - wr1.top) + wrap.scrollTop;
+      const ax = anchor ? anchor.x - wr1.left : wr1.width / 2;
+      const ay = anchor ? anchor.y - wr1.top : wr1.height / 2;
+      wrap.scrollLeft = Math.max(0, imgLeft + ratioX * ir1.width - ax);
+      wrap.scrollTop = Math.max(0, imgTop + ratioY * ir1.height - ay);
+    }
+    rbState.zoom = rbZoom;
+    const pct = $("#rbZoomPct");
+    if (pct) pct.textContent = rbZoom <= 1.001 ? "맞춤" : Math.round(rbZoom * 100) + "%";
+    const zin = $("#rbZoomIn"), zout = $("#rbZoomOut");
+    if (zin) zin.disabled = rbZoom >= 3.999;
+    if (zout) zout.disabled = rbZoom <= 1.001;
+  }
   function setRbZoom(z) {
-    rbState.zoom = Math.max(1, Math.min(3, Math.round(z * 2) / 2));
-    renderRulePage();
+    rbApplyZoom(Math.max(1, Math.min(4, Math.round(z * 4) / 4)), null);
+  }
+  function rbTouchDist(t) {
+    const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+    return Math.hypot(dx, dy) || 1;
+  }
+  function rbTouchMid(t) {
+    return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 };
+  }
+  /* v7: 핀치 확대 연결 — iOS(Safari)는 gesture 이벤트, 그 밖의 크롬·안드로이드는 touch 이벤트로 처리 */
+  function attachRbPinch(wrap) {
+    if (!wrap) return;
+    const hasGesture = ("ongesturestart" in window);
+    if (hasGesture) {
+      wrap.addEventListener("gesturestart", (e) => {
+        e.preventDefault();
+        rbPinch = { zoom: rbZoom };
+      });
+      wrap.addEventListener("gesturechange", (e) => {
+        e.preventDefault();
+        if (!rbPinch) rbPinch = { zoom: rbZoom };
+        rbApplyZoom(rbPinch.zoom * (e.scale || 1), { x: e.clientX, y: e.clientY });
+      });
+      wrap.addEventListener("gestureend", (e) => { e.preventDefault(); rbPinch = null; });
+    }
+    wrap.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        rbPinch = { zoom: rbZoom, dist: rbTouchDist(e.touches) };
+      }
+    }, { passive: true });
+    wrap.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 2 || !rbPinch || !rbPinch.dist) return;
+      if (e.cancelable) e.preventDefault();
+      const d = rbTouchDist(e.touches);
+      rbApplyZoom(rbPinch.zoom * (d / rbPinch.dist), rbTouchMid(e.touches));
+    }, { passive: false });
+    wrap.addEventListener("touchend", (e) => { if (e.touches.length < 2) rbPinch = null; }, { passive: true });
+    wrap.addEventListener("touchcancel", () => { rbPinch = null; }, { passive: true });
+    wrap.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      rbApplyZoom(rbZoom + (e.deltaY < 0 ? 0.25 : -0.25), { x: e.clientX, y: e.clientY });
+    }, { passive: false });
   }
 
   function renderRulePage() {
@@ -2971,9 +3312,9 @@
     const head = '<div class="rb-page-head"><span class="num">' + pg.n + '쪽</span><h4>' + esc(pg.title || "") + '</h4>' +
       '<div class="rb-zoombox">' +
         (rbState.textMode ? '' :
-          '<button type="button" id="rbZoomOut" aria-label="축소" title="축소"' + (rbState.zoom <= 1 ? " disabled" : "") + '>−</button>' +
-          '<span class="zpct" id="rbZoomPct">' + (rbState.zoom <= 1 ? "맞춤" : Math.round(rbState.zoom * 100) + "%") + '</span>' +
-          '<button type="button" id="rbZoomIn" aria-label="확대" title="확대"' + (rbState.zoom >= 3 ? " disabled" : "") + '>+</button>') +
+          '<button type="button" id="rbZoomOut" aria-label="축소" title="축소"' + (rbZoom <= 1.001 ? " disabled" : "") + '>−</button>' +
+          '<span class="zpct" id="rbZoomPct">' + (rbZoom <= 1.001 ? "맞춤" : Math.round(rbZoom * 100) + "%") + '</span>' +
+          '<button type="button" id="rbZoomIn" aria-label="확대" title="확대"' + (rbZoom >= 3.999 ? " disabled" : "") + '>+</button>') +
         '<button type="button" class="txttoggle" id="rbTxtToggle">' + (rbState.textMode ? "🖼️ 원본 보기" : "📝 텍스트로 보기") + '</button>' +
       '</div></div>';
 
@@ -2981,10 +3322,18 @@
     if (rbState.textMode) {
       bodyHtml = '<div class="rb-textview" id="rbTextView"></div>';
     } else {
-      bodyHtml = '<div class="rb-imgwrap' + (rbState.zoom <= 1 ? " fit" : "") + '" id="rbImgWrap"><img id="rbImg" alt="' + esc((b.short || b.title) + " " + pg.n + "쪽 원본 페이지") + '" src="' + pageImgUrl(b, pg) + '"></div>' +
-        '<div class="rb-zoom-note">📄 이 쪽 원본 이미지는 지금 열었을 때만 불러와요. <b>−</b>/<b>+</b> 버튼이나 두 손가락으로 확대할 수 있어요.</div>';
+      bodyHtml = '<div class="rb-imgwrap' + (rbZoom <= 1.001 ? " fit" : "") + '" id="rbImgWrap"><img id="rbImg" alt="' + esc((b.short || b.title) + " " + pg.n + "쪽 원본 페이지") + '" src="' + pageImgUrl(b, pg) + '"></div>' +
+        '<div class="rb-zoom-note">📄 이 쪽 원본 이미지는 지금 열었을 때만 불러와요. <b>−</b>/<b>+</b> 버튼이나 <b>두 손가락으로 벌려</b> 이 쪽 이미지를 확대할 수 있어요.</div>';
     }
     rbPageEl.innerHTML = head + bodyHtml;
+    if (!rbState.textMode) {
+      const wrapEl = $("#rbImgWrap");
+      attachRbPinch(wrapEl);
+      if (rbZoom > 1.001 && wrapEl) {
+        // 같은 쪽에서 보기를 바꾼 경우 등: 유지 중인 배율을 다시 적용
+        rbApplyZoom(rbZoom, null);
+      }
+    }
 
     if (rbState.textMode) {
       const view = $("#rbTextView");
@@ -3012,20 +3361,23 @@
         });
         view.appendChild(wrap);
       }
-    } else if (rbState.zoom > 1) {
+    } else if (rbZoom > 1.001) {
+      // rbApplyZoom()에서 이미 px 너비로 적용됨(이미지 로드 뒤에도 유지)
       const im = $("#rbImg");
-      if (im) { im.style.width = Math.round(rbState.zoom * 100) + "%"; im.style.maxWidth = "none"; im.style.height = "auto"; }
+      if (im && !im.style.width) rbApplyZoom(rbZoom, null);
     }
 
     $$("#rbToc [data-rbpage]").forEach((btn, i) => btn.classList.toggle("on", i === rbState.page));
     $("#rbPageNo").textContent = (rbState.page + 1) + " / " + b.pages.length + "쪽";
     $("#rbPrev").disabled = rbState.page === 0;
     $("#rbNext").disabled = rbState.page === b.pages.length - 1;
+    const hint = $("#rbFootHint");
+    if (hint) hint.textContent = rbState.textMode ? "📝 텍스트 보기 · 위 −/+ 버튼으로 글씨 크기를 바꿀 수 있어요" : "📄 두 손가락으로 벌리면 이 쪽 이미지가 확대돼요 · 확대 후 한 손가락으로 밀어 보세요";
   }
 
   rbPageEl.addEventListener("click", (e) => {
-    if (e.target.closest("#rbZoomIn")) { setRbZoom(rbState.zoom + 0.5); return; }
-    if (e.target.closest("#rbZoomOut")) { setRbZoom(rbState.zoom - 0.5); return; }
+    if (e.target.closest("#rbZoomIn")) { setRbZoom(rbZoom + 0.25); return; }
+    if (e.target.closest("#rbZoomOut")) { setRbZoom(rbZoom - 0.25); return; }
     if (e.target.closest("#rbTxtToggle")) { rbState.textMode = !rbState.textMode; renderRulePage(); return; }
   });
 
@@ -3090,7 +3442,7 @@
     const n = rbState.matches.length;
     rbState.cur = ((idx % n) + n) % n;
     const m = rbState.matches[rbState.cur];
-    if (m.page !== rbState.page) { rbState.page = m.page; rbState.zoom = 1; }
+    if (m.page !== rbState.page) { rbState.page = m.page; rbState.zoom = 1; rbZoom = 1; rbBaseW = 0; }
     renderRulePage();
     updateSearchInfo();
     renderResults();
@@ -3113,7 +3465,7 @@
     if (rbState.matches.length) {
       rbState.cur = 0;
       rbState.page = rbState.matches[0].page;
-      rbState.zoom = 1;
+      rbState.zoom = 1; rbZoom = 1; rbBaseW = 0;
     } else {
       rbState.cur = -1;
     }
@@ -3134,18 +3486,23 @@
   $("#rbSearchClear").addEventListener("click", () => { rbSearch.value = ""; applySearch(); rbSearch.focus(); });
   $("#rbPrevMatch").addEventListener("click", () => stepMatch(-1));
   $("#rbNextMatch").addEventListener("click", () => stepMatch(1));
-  $("#rbPrev").addEventListener("click", () => { if (rbState.page > 0) { rbState.page--; rbState.zoom = 1; renderRulePage(); } });
-  $("#rbNext").addEventListener("click", () => { if (rbState.book && rbState.page < rbState.book.pages.length - 1) { rbState.page++; rbState.zoom = 1; renderRulePage(); } });
+  $("#rbPrev").addEventListener("click", () => { if (rbState.page > 0) { rbState.page--; rbZoom = 1; rbBaseW = 0; renderRulePage(); } });
+  $("#rbNext").addEventListener("click", () => { if (rbState.book && rbState.page < rbState.book.pages.length - 1) { rbState.page++; rbZoom = 1; rbBaseW = 0; renderRulePage(); } });
   $("#rbClose").addEventListener("click", () => closeHg("hgRulebook"));
-  $("#rbClose2").addEventListener("click", () => closeHg("hgRulebook"));
+  // v7: 하단 우측 '닫기' 버튼(#rbClose2) 제거 — 닫기는 상단 우측 X 하나로 통일
 
-  /* ---------- iPad 세로 가용 높이(--app-h) 동기화 ---------- */
+  /* ---------- iPad 세로 가용 높이(--app-h) 동기화 + 키보드 열림 대응 ---------- */
   function syncAppH() {
     let h = window.innerHeight;
     if (window.visualViewport && Math.abs((window.visualViewport.scale || 1) - 1) < 0.01) {
       h = Math.min(window.innerHeight || 1e9, window.visualViewport.height || 1e9);
     }
     if (h > 100) document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+    // v7: iOS가 입력 칸을 보이려고 페이지를 위로 밀어 올리면(window scroll · visualViewport offset) → 다시 고정
+    try {
+      const scaled = window.visualViewport && Math.abs((window.visualViewport.scale || 1) - 1) >= 0.01;
+      if (!scaled && (window.scrollX || window.scrollY || (window.visualViewport && window.visualViewport.offsetTop))) window.scrollTo(0, 0);
+    } catch (e) {}
   }
   syncAppH();
   window.addEventListener("resize", syncAppH);
@@ -3156,6 +3513,28 @@
   }
   setTimeout(syncAppH, 60);
   setTimeout(syncAppH, 400);
+
+  /* ---------- v7: 입력(키보드) 포커스로 내용창이 밀려 안 보이는 현상 방지 ---------- */
+  let kbdFocusTimer = null;
+  function isGameField(el) {
+    return !!(el && el.closest && el.closest("#viewGame, #viewModoo") && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT"));
+  }
+  function bringFieldIntoView(el) {
+    syncAppH();
+    if (!el || !el.scrollIntoView) return;
+    try { el.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}
+  }
+  document.addEventListener("focusin", (e) => {
+    if (!isGameField(e.target)) return;
+    document.body.classList.add("kbd-open");
+    clearTimeout(kbdFocusTimer);
+    kbdFocusTimer = setTimeout(() => bringFieldIntoView(e.target), 300);
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!isGameField(document.activeElement)) document.body.classList.remove("kbd-open");
+    }, 120);
+  });
 
   /* ---------- 다른 스크립트(games2.js)에서 쓰는 공용 API ---------- */
   window.BG = {

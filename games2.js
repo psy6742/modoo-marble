@@ -146,14 +146,14 @@
      공용: AI 사진 패널 (Gemini Vision)
      ========================================================= */
   function photoPanelHtml(p) {
-    return '<div class="sc-panel">' +
-      '<div class="phead"><h2>📷 AI 사진 점수</h2><span style="margin-left:auto;font-size:10.5px;font-weight:800;color:#8fa0b8;">Gemini Vision · 틀린 칸은 터치로 수정</span></div>' +
+    return '<div class="sc-panel ai-panel" id="' + p + 'AiPanel">' +
+      '<div class="phead"><h2>📷 AI 사진 점수</h2><span class="ai-sub">Gemini Vision</span></div>' +
       '<div class="sc-body">' +
-        '<div class="photo-box" id="' + p + 'PhotoBox"><div class="ph">게임판·카드 사진을 찍어 올리면<br>AI가 1차 점수 요소를 읽어 채워 줘요.<br>틀린 칸은 터치해서 고치면 돼요.</div></div>' +
+        '<div class="photo-box" id="' + p + 'PhotoBox"><div class="ph">게임판·카드 사진을 찍어 올리면<br>여기에 미리보기가 보여요.<br>AI가 읽어 왼쪽 칸을 자동으로 채워 줘요</div></div>' +
         '<input type="file" id="' + p + 'File" accept="image/*" style="display:none">' +
         '<div class="photo-actions">' +
-          '<button type="button" class="sc-btn" id="' + p + 'Pick">📷 사진 찍기 · 올리기</button>' +
-          '<button type="button" class="sc-btn primary" id="' + p + 'AI">🤖 AI로 점수 읽기</button>' +
+          '<button type="button" class="pbtn" id="' + p + 'Pick">📷 사진 찍기 · 올리기</button>' +
+          '<button type="button" class="pbtn primary" id="' + p + 'AI">🤖 AI로 점수 읽기</button>' +
         '</div>' +
         '<div class="sc-status" id="' + p + 'Status"></div>' +
       '</div></div>';
@@ -1043,14 +1043,14 @@
     function setStatus(msg, cls) { status.className = "sc-status" + (cls ? " " + cls : ""); status.innerHTML = msg; }
     function refreshKeyStatus() {
       const key = (BG.getKey ? BG.getKey() : "").trim();
-      if (key) setStatus("✅ Gemini API 키가 저장되어 있어요. 사진을 올리고 <b>[🤖 AI로 점수 읽기]</b>를 누르면 현재 플레이어 칸을 채워요.", "");
-      else setStatus('🔑 Gemini API 키가 없어도 모든 항목을 손으로 입력해 계산할 수 있어요. AI로 자동으로 읽으려면 <button type="button" class="sc-btn" data-open-settings style="height:28px;padding:0 8px;font-size:11.5px;margin-left:4px;">⚙️ 키 설정</button>', "");
+      if (key) setStatus("✅ Gemini API 키 준비됨 · 사진을 올리고 <b>[🤖 AI로 점수 읽기]</b>를 누르세요.", "");
+      else setStatus('🔑 키 없이도 손으로 입력해 계산할 수 있어요. AI로 읽으려면 <button type="button" class="sc-btn" data-open-settings>⚙️ 키 설정</button>', "");
     }
     function showPhoto() {
       if (st.photo) {
         box.innerHTML = '<img id="' + prefix + 'Prev" alt="올린 사진" src="' + st.photo.dataUrl + '">';
       } else {
-        box.innerHTML = '<div class="ph">게임판·카드 사진을 찍어 올리면<br>AI가 1차 점수 요소를 읽어 채워 줘요.<br>틀린 칸은 터치해서 고치면 돼요.</div>';
+        box.innerHTML = '<div class="ph">게임판·카드 사진을 찍어 올리면<br>여기에 미리보기가 보여요.<br>AI가 읽어 왼쪽 칸을 자동으로 채워 줘요</div>';
       }
     }
     pick.addEventListener("click", () => file.click());
@@ -1061,13 +1061,12 @@
         // 사진 선명도를 위해 과도하게 줄이지 않는다 (긴 변 2048px · 품질 0.92)
         const img = await compressImage(f, 2048, 0.92);
         st.photo = img; showPhoto();
-        setStatus("🖼️ 사진이 준비됐어요. <b>[🤖 AI로 점수 읽기]</b>를 누르면 AI가 읽어요. (인물이 나오면 가려도 괜찮아요)", "ok");
-      } catch (e) { setStatus("❌ " + esc(e.message || "사진을 준비하지 못했어요."), "err"); }
+        setStatus("🖼️ 사진이 준비됐어요. <b>[🤖 AI로 점수 읽기]</b>를 누르면 AI가 읽어요. (인물이 나오면 가려도 괜찮아요)", "ok");      } catch (e) { setStatus("❌ " + esc(e.message || "사진을 준비하지 못했어요."), "err"); }
       file.value = "";
     });
     aiBtn.addEventListener("click", async () => {
       const key = (BG.getKey ? BG.getKey() : "").trim();
-      if (!key) { setStatus('🔑 먼저 ⚙️ 설정에서 Gemini API 키를 등록해 주세요. <button type="button" class="sc-btn" data-open-settings style="height:28px;padding:0 8px;font-size:11.5px;margin-left:4px;">⚙️ 키 설정</button>', "err"); return; }
+      if (!key) { setStatus('🔑 먼저 ⚙️ 설정에서 Gemini API 키를 등록해 주세요. <button type="button" class="sc-btn" data-open-settings>⚙️ 키 설정</button>', "err"); return; }
       if (!st.photo) { setStatus("📷 먼저 게임판·카드 사진을 찍거나 올려 주세요.", "err"); return; }
       aiBtn.disabled = true;
       setStatus("🤖 Gemini가 사진을 읽고 있어요… 잠시만 기다려 주세요.", "");
@@ -1085,29 +1084,141 @@
     return { refreshKeyStatus: refreshKeyStatus, setStatus: setStatus };
   }
 
-  /* ---------- 캐스캐디아 ---------- */
+  /* ---------- 캐스캐디아 (v7 · 안 A 동물 탭 전환형) ---------- */
   const CS_HAB = [
     { key: "mountain", name: "산", icon: "⛰️" }, { key: "forest", name: "숲", icon: "🌳" }, { key: "meadow", name: "초원", icon: "🌿" },
     { key: "wetland", name: "습지", icon: "🪷" }, { key: "river", name: "강", icon: "🏞️" }
   ];
+  /* 동물 탭 순서: 곰 · 매 · 여우 · 엘크 · 연어 (v7부터). v6 이전 저장 순서는 CS_ANI_OLD로 옮겨 불러온다. */
   const CS_ANI = [
-    { key: "bear", name: "곰", icon: "🐻" }, { key: "elk", name: "엘크", icon: "🦌" }, { key: "salmon", name: "연어", icon: "🐟" },
-    { key: "hawk", name: "매", icon: "🦅" }, { key: "fox", name: "여우", icon: "🦊" }
+    { key: "bear", name: "곰", icon: "🐻" }, { key: "hawk", name: "매", icon: "🦅" }, { key: "fox", name: "여우", icon: "🦊" },
+    { key: "elk", name: "엘크", icon: "🦌" }, { key: "salmon", name: "연어", icon: "🐟" }
   ];
+  const CS_ANI_OLD = ["bear", "elk", "salmon", "hawk", "fox"];
   const CS_ID = "woori-bg-cascadia.v1";
   let csState = null;
+  let csSel = "bear";
   const CS_VARIANTS = [
     { key: "standard", name: "표준", tip: "동물마다 A·B·C·D 카드 중 하나를 골라 그 카드 규칙으로 계산" },
     { key: "family", name: "가족 변형", tip: "초심자용 카드 하나로 다섯 동물 모두 계산 · 무리 크기 1마리 2점, 2마리 5점, 3마리 이상 9점" },
     { key: "intermediate", name: "중급 변형", tip: "중급자용 카드 하나로 다섯 동물 모두 계산 · 무리 크기 2마리 5점, 3마리 8점, 4마리 이상 12점 (1마리 0점)" }
   ];
   const CS_CARD_KEYS = ["A", "B", "C", "D"];
-  const CS_CARD_SHORT = {
-    bear: { A: "쌍(2마리) 1·2·3·4쌍 4·11·19·27", B: "정확히 3마리 무리 10점", C: "1·2·3마리 2·5·8 (+3)", D: "2·3·4마리 5·8·13" },
-    elk: { A: "직선 1~4마리 2·5·9·13", B: "제시 모양 1~4마리 2·5·9·13", C: "무리 1~8+ 2·4·7·10·14·18·23·28", D: "고리 1~6마리 2·5·8·12·16·21" },
-    salmon: { A: "떼 1~7+ 2·5·8·12·16·20·25", B: "떼 1~5+ 2·4·9·11·17", C: "3마리 이상 10·12·15", D: "3마리+ 떼 · 연어1 + 인접동물1" },
-    hawk: { A: "외톨이 매 1~8+ 2·5·8·11·14·18·22·26", B: "가시선 외톨이 2~8 5·9·12·16·20·24·28", C: "가시선 1줄당 3점", D: "짝 1~3종 4·7·9" },
-    fox: { A: "인접 동물 종류 수 1~5점", B: "인접한 짝 종류 3·5·7", C: "가장 많은 종의 마릿수", D: "여우짝 주변 1~4종 5·7·9·11" }
+  /* 22장 실물 동물 점수 카드 기준(표준 A~D 20장) — 카운터 타일(lookup=개수→점수 표, unit=개당 점수)과 기준 전체 문장 */
+  const CS_CARDS = {
+    bear: {
+      A: { rule: "짝(2마리 무리) 수 — 1쌍 4 · 2쌍 11 · 3쌍 19 · 4쌍+ 27점 · 1마리·3마리+ 무리 0점",
+           tiles: [{ id: "pairs", lb: "짝(2마리) 수", lookup: [0, 4, 11, 19, 27] }] },
+      B: { rule: "정확히 3마리 무리마다 10점 · 다른 크기 무리 0점",
+           tiles: [{ id: "g3", lb: "3마리 무리", unit: 10 }] },
+      C: { rule: "1마리 무리 2 · 2마리 5 · 3마리 8점 · 세 규모 모두 있으면 +3점 · 4마리+ 무리 0점",
+           tiles: [
+             { id: "g1", lb: "1마리 무리", unit: 2 },
+             { id: "g2", lb: "2마리 무리", unit: 5 },
+             { id: "g3", lb: "3마리 무리", unit: 8 }
+           ],
+           bonus: { lb: "세 규모 모두", pt: "+3점", pts: 3, test: (c) => (Number(c.g1) || 0) > 0 && (Number(c.g2) || 0) > 0 && (Number(c.g3) || 0) > 0 } },
+      D: { rule: "2마리 5 · 3마리 8 · 4마리 13점 · 1마리·5마리+ 무리 0점",
+           tiles: [
+             { id: "g2", lb: "2마리 무리", unit: 5 },
+             { id: "g3", lb: "3마리 무리", unit: 8 },
+             { id: "g4", lb: "4마리 무리", unit: 13 }
+           ] }
+    },
+    hawk: {
+      A: { rule: "다른 매와 인접하지 않은 매 — 1마리 2 · 2 5 · 3 8 · 4 11 · 5 14 · 6 18 · 7 22 · 8마리+ 26점",
+           tiles: [{ id: "n", lb: "인접하지 않은 매", lookup: [0, 2, 5, 8, 11, 14, 18, 22, 26] }] },
+      B: { rule: "인접하지 않고 가시선으로 이어진 매 — 2마리 5 · 3 9 · 4 12 · 5 16 · 6 20 · 7 24 · 8 28점 · 1·9마리+ 0점",
+           tiles: [{ id: "n", lb: "가시선 연결 매", lookup: [0, 0, 5, 9, 12, 16, 20, 24, 28, 0] }] },
+      C: { rule: "인접하지 않은 매 2마리 사이 가시선 1줄당 3점 (한 매가 여러 줄에 걸칠 수 있음)",
+           tiles: [{ id: "lines", lb: "가시선 수", unit: 3 }] },
+      D: { rule: "매 2마리를 짝지어(한 매는 한 짝) 가시선 위 다른 동물 가짓수 — 1종 4 · 2종 7 · 3종+ 9점",
+           tiles: [
+             { id: "k1", lb: "1종", unit: 4 },
+             { id: "k2", lb: "2종", unit: 7 },
+             { id: "k3", lb: "3종+", unit: 9 }
+           ] }
+    },
+    fox: {
+      A: { rule: "여우마다 인접한 동물 가짓수 만큼 — 1종 1 · 2종 2 · 3종 3 · 4종 4 · 5종 5점 (여우 포함)",
+           tiles: [
+             { id: "k1", lb: "1종", unit: 1 }, { id: "k2", lb: "2종", unit: 2 },
+             { id: "k3", lb: "3종", unit: 3 }, { id: "k4", lb: "4종", unit: 4 },
+             { id: "k5", lb: "5종", unit: 5 }
+           ] },
+      B: { rule: "여우마다 인접한 동물 중 2마리+ 무리 종류 수 — 1종 3 · 2종 5 · 3종 7점 (여우 제외)",
+           tiles: [
+             { id: "k1", lb: "1종", unit: 3 }, { id: "k2", lb: "2종", unit: 5 }, { id: "k3", lb: "3종", unit: 7 }
+           ] },
+      C: { rule: "여우마다 인접한 동물 1종의 최대 마릿수 — 1~6마리 = 1~6점 (여우 제외)",
+           tiles: [
+             { id: "m1", lb: "1마리", unit: 1 }, { id: "m2", lb: "2마리", unit: 2 },
+             { id: "m3", lb: "3마리", unit: 3 }, { id: "m4", lb: "4마리", unit: 4 },
+             { id: "m5", lb: "5마리", unit: 5 }, { id: "m6", lb: "6마리", unit: 6 }
+           ] },
+      D: { rule: "인접한 여우 1쌍마다 주변 8칸의 2마리+ 무리 동물 종류 수 — 1종 5 · 2종 7 · 3종 9 · 4종 11점",
+           tiles: [
+             { id: "k1", lb: "1종", unit: 5 }, { id: "k2", lb: "2종", unit: 7 },
+             { id: "k3", lb: "3종", unit: 9 }, { id: "k4", lb: "4종", unit: 11 }
+           ] }
+    },
+    elk: {
+      A: { rule: "곧게 한 줄로 이어진 무리 — 1마리 2 · 2마리 5 · 3마리 9 · 4마리 13점",
+           tiles: [
+             { id: "s1", lb: "1마리", unit: 2 }, { id: "s2", lb: "2마리", unit: 5 },
+             { id: "s3", lb: "3마리", unit: 9 }, { id: "s4", lb: "4마리", unit: 13 }
+           ] },
+      B: { rule: "카드 모양 그대로(회전 가능) — 1마리 2 · 나란히 2마리 5 · 삼각형 3마리 9 · 다이아몬드 4마리 13점",
+           tiles: [
+             { id: "s1", lb: "1마리", unit: 2 }, { id: "s2", lb: "나란히 2마리", unit: 5 },
+             { id: "s3", lb: "삼각형 3마리", unit: 9 }, { id: "s4", lb: "다이아몬드 4마리", unit: 13 }
+           ] },
+      C: { rule: "이어진 무리 크기 — 1마리 2 · 2 4 · 3 7 · 4 10 · 5 14 · 6 18 · 7 23 · 8마리+ 28점",
+           tiles: [
+             { id: "g1", lb: "1마리", unit: 2 }, { id: "g2", lb: "2마리", unit: 4 },
+             { id: "g3", lb: "3마리", unit: 7 }, { id: "g4", lb: "4마리", unit: 10 },
+             { id: "g5", lb: "5마리", unit: 14 }, { id: "g6", lb: "6마리", unit: 18 },
+             { id: "g7", lb: "7마리", unit: 23 }, { id: "g8", lb: "8마리+", unit: 28 }
+           ] },
+      D: { rule: "중심 타일 주위 고리(최대 6마리) — 1마리 2 · 2 5 · 3 8 · 4 12 · 5 16 · 6 21점",
+           tiles: [
+             { id: "r1", lb: "1마리", unit: 2 }, { id: "r2", lb: "2마리", unit: 5 },
+             { id: "r3", lb: "3마리", unit: 8 }, { id: "r4", lb: "4마리", unit: 12 },
+             { id: "r5", lb: "5마리", unit: 16 }, { id: "r6", lb: "6마리", unit: 21 }
+           ] }
+    },
+    salmon: {
+      A: { rule: "떼 크기 — 1마리 2 · 2 5 · 3 8 · 4 12 · 5 16 · 6 20 · 7마리+ 25점",
+           tiles: [
+             { id: "g1", lb: "1마리", unit: 2 }, { id: "g2", lb: "2마리", unit: 5 },
+             { id: "g3", lb: "3마리", unit: 8 }, { id: "g4", lb: "4마리", unit: 12 },
+             { id: "g5", lb: "5마리", unit: 16 }, { id: "g6", lb: "6마리", unit: 20 },
+             { id: "g7", lb: "7마리+", unit: 25 }
+           ] },
+      B: { rule: "떼 크기 — 1마리 2 · 2 4 · 3 9 · 4 11 · 5마리+ 17점",
+           tiles: [
+             { id: "g1", lb: "1마리", unit: 2 }, { id: "g2", lb: "2마리", unit: 4 },
+             { id: "g3", lb: "3마리", unit: 9 }, { id: "g4", lb: "4마리", unit: 11 },
+             { id: "g5", lb: "5마리+", unit: 17 }
+           ] },
+      C: { rule: "3마리+ 떼만 — 3마리 10 · 4마리 12 · 5마리+ 15점 · 1~2마리 떼 0점",
+           tiles: [
+             { id: "g3", lb: "3마리", unit: 10 }, { id: "g4", lb: "4마리", unit: 12 },
+             { id: "g5", lb: "5마리+", unit: 15 }
+           ] },
+      D: { rule: "3마리+ 떼의 연어 1마리당 1점 + 그 떼에 인접한 다른 동물 1마리당 1점 · 1~2마리 떼 0점",
+           tiles: [
+             { id: "sch", lb: "3마리+ 떼 연어", unit: 1 },
+             { id: "adj", lb: "인접 다른 동물", unit: 1 }
+           ] }
+    }
+  };
+  /* 가족 변형(초심자)·중급 변형 카드 — 다섯 동물 모두 같은 규칙 */
+  const CS_VAR = {
+    family: { rule: "가족 변형 — 무리 크기별 1마리 2 · 2마리 5 · 3마리+ 9점 (다섯 동물 공통)",
+      tiles: [{ id: "g1", lb: "1마리 무리", unit: 2 }, { id: "g3", lb: "2마리 무리", unit: 5 }, { id: "g4", lb: "3마리+ 무리", unit: 9 }] },
+    intermediate: { rule: "중급 변형 — 2마리 5 · 3마리 8 · 4마리+ 12점 (1마리 0점, 다섯 동물 공통)",
+      tiles: [{ id: "g2", lb: "2마리 무리", unit: 5 }, { id: "g3", lb: "3마리 무리", unit: 8 }, { id: "g4", lb: "4마리+ 무리", unit: 12 }] }
   };
   const CS_ANIMAL_RULES = {
     common: "공통: 서식지 타일은 육각형이다. '인접/맞닿음'은 두 타일이 변(모서리가 아닌 면)을 공유하는 것이다. 꼭짓점만 닿은 것은 인접이 아니다.",
@@ -1156,14 +1267,23 @@
     });
     return out;
   }
+  function csCardOf(ani) {
+    const v = csState && csState.cards ? csState.cards[ani] : "A";
+    return CS_CARD_KEYS.indexOf(v) >= 0 ? v : "A";
+  }
   function csCorridorOn() { return !(csState && csState.corridor === false); }
 
+  function csBlankPlayer() {
+    const cnt = {};
+    CS_ANI.forEach((a) => { cnt[a.key] = { A: {}, B: {}, C: {}, D: {}, VAR: {} }; });
+    return { hab: [0, 0, 0, 0, 0], pine: 0, cnt: cnt, ai: [null, null, null, null, null] };
+  }
   function csBlank(count) {
     const st = scBlank(count || 3);
-    st.data = [0, 1, 2, 3].map(() => ({ hab: [0, 0, 0, 0, 0], ani: [0, 0, 0, 0, 0], pine: 0 }));
+    st.data = [0, 1, 2, 3].map(() => csBlankPlayer());
     st.corridor = true;
     st.variant = "standard";
-    st.cards = { bear: "A", elk: "A", salmon: "A", hawk: "A", fox: "A" };
+    st.cards = { bear: "A", hawk: "A", fox: "A", elk: "A", salmon: "A" };
     return st;
   }
   function csLoad() {
@@ -1174,11 +1294,37 @@
       st.active = clamp(parseInt(d.active, 10) || 0, 0, 3);
       if (Array.isArray(d.players) && d.players.length === 4) st.players = d.players.map((p, i) => ({ name: p && p.name ? String(p.name).slice(0, 10) : "플레이어 " + (i + 1) }));
       if (Array.isArray(d.data) && d.data.length === 4) {
-        st.data = d.data.map((x) => ({
-          hab: CS_HAB.map((_, i) => clamp(parseInt(x && x.hab && x.hab[i], 10) || 0, 0, 20)),
-          ani: CS_ANI.map((_, i) => clamp(parseInt(x && x.ani && x.ani[i], 10) || 0, 0, 200)),
-          pine: clamp(parseInt(x && x.pine, 10) || 0, 0, 30)
-        }));
+        st.data = d.data.map((x) => {
+          const np = csBlankPlayer();
+          np.hab = CS_HAB.map((_, i) => clamp(parseInt(x && x.hab && x.hab[i], 10) || 0, 0, 20));
+          np.pine = clamp(parseInt(x && x.pine, 10) || 0, 0, 30);
+          // v7 저장분: 동물별·카드별 카운터(cnt)와 AI 판독 점수(ai)
+          if (x && x.cnt && typeof x.cnt === "object") {
+            CS_ANI.forEach((a) => {
+              const src = x.cnt[a.key]; if (!src || typeof src !== "object") return;
+              ["A", "B", "C", "D", "VAR"].forEach((ck) => {
+                const box = src[ck]; if (!box || typeof box !== "object") return;
+                const clean = {};
+                Object.keys(box).forEach((tid) => { const n = clamp(parseInt(box[tid], 10) || 0, 0, 99); if (n > 0) clean[tid] = n; });
+                np.cnt[a.key][ck] = clean;
+              });
+            });
+          }
+          if (Array.isArray(x && x.ai)) {
+            np.ai = CS_ANI.map((_, i) => {
+              const v = x.ai[i];
+              return (v == null || v === "" || !isFinite(Number(v))) ? null : clamp(Math.round(Number(v)), 0, 200);
+            });
+          } else if (x && Array.isArray(x.ani)) {
+            // v6 이전 저장: ani[5](동물별 최종 점수, 옛 순서) → AI/수동 판독 점수로 보존
+            CS_ANI_OLD.forEach((key, oi) => {
+              const v = clamp(parseInt(x.ani[oi], 10) || 0, 0, 200);
+              const ni = CS_ANI.findIndex((a) => a.key === key);
+              if (v > 0 && ni >= 0) np.ai[ni] = v;
+            });
+          }
+          return np;
+        });
       }
       st.corridor = d.corridor !== false;
       st.variant = (d.variant === "family" || d.variant === "intermediate") ? d.variant : "standard";
@@ -1225,6 +1371,44 @@
     }
     return b;
   }
+
+  /* v7 카운터 계산 — 선택된 변형/카드의 타일 정의·기록 칸 */
+  function csTileDefs(ani) {
+    const v = csVariant();
+    if (v !== "standard") { const V = CS_VAR[v]; return { rule: V.rule, tiles: V.tiles, bonus: null }; }
+    const C = CS_CARDS[ani][csCardOf(ani)];
+    return { rule: C.rule, tiles: C.tiles, bonus: C.bonus || null };
+  }
+  function csTileScore(t, n) {
+    if (t.lookup) return t.lookup[Math.min(n, t.lookup.length - 1)] || 0;
+    return n * (t.unit || 0);
+  }
+  function csCountsFor(d, ani) {
+    const card = csVariant() === "standard" ? csCardOf(ani) : "VAR";
+    if (!d.cnt) d.cnt = {};
+    if (!d.cnt[ani]) d.cnt[ani] = { A: {}, B: {}, C: {}, D: {}, VAR: {} };
+    if (!d.cnt[ani][card]) d.cnt[ani][card] = {};
+    return d.cnt[ani][card];
+  }
+  function csAiOverride(d, aniIdx) {
+    const v = d && d.ai ? d.ai[aniIdx] : null;
+    return (v != null && v !== "" && isFinite(Number(v))) ? Math.round(Number(v)) : null;
+  }
+  function csAnimalScore(d, aniIdx) {
+    const ani = CS_ANI[aniIdx].key;
+    const def = csTileDefs(ani);
+    const counts = csCountsFor(d, ani);
+    let any = false, pts = 0;
+    def.tiles.forEach((t) => {
+      const n = Number(counts[t.id]) || 0;
+      if (n > 0) any = true;
+      pts += csTileScore(t, n);
+    });
+    if (def.bonus && def.bonus.test(counts)) pts += def.bonus.pts;
+    if (any) return pts;
+    const ov = csAiOverride(d, aniIdx);
+    return ov != null ? ov : 0;
+  }
   function csBreakdown(i, bonuses) {
     const d = csState.data[i];
     const corridorOn = csCorridorOn();
@@ -1234,10 +1418,11 @@
       if (corridorOn) { habPts += sz; bonPts += bo; }
       if (sz > 0 || bo > 0) habParts.push(h.name + " " + sz + (bo ? "(+" + bo + ")" : ""));
     });
+    const ani = CS_ANI.map((_, k) => csAnimalScore(d, k));
     let aniPts = 0;
-    CS_ANI.forEach((a, k) => { aniPts += d.ani[k] || 0; });
+    ani.forEach((v) => { aniPts += v; });
     const pine = d.pine || 0;
-    return { corridorOn, habPts, bonPts, aniPts, pine, total: habPts + bonPts + aniPts + pine, habParts };
+    return { corridorOn, habPts, bonPts, aniPts, pine, total: habPts + bonPts + aniPts + pine, habParts, ani };
   }
   function csTotals() {
     const b = csBonuses(); const out = [0, 0, 0, 0], bd = [];
@@ -1245,10 +1430,6 @@
     return { totals: out, bonuses: b, bd: bd };
   }
 
-  /* 캐스캐디아 사진 판독 프롬프트 — 선택된 점수 카드·광역 지형 스위치를 반영해 호출 때마다 만든다.
-     핵심: 단계별로 (0) 모든 타일을 위→아래, 좌→우로 번호 매긴 tiles 목록을 먼저 뽑고
-           (1) 그 tiles 목록을 근거로 변과 변이 직접 맞닿은 최대 단일 연결 덩어리(corridors.<지형>.largest)만 세고
-           (2) 같은 tiles 목록에서 동물 토큰 위치·인접을 읽어 선택된 카드 규칙으로 계산한다. */
   function csBuildPrompt() {
     const sel = csSelectedCards();
     const variant = csVariant();
@@ -1300,128 +1481,167 @@
 
   let csPhotoApi = null;
 
-  function csRuleLine(key) {
-    const variant = csVariant();
-    if (variant === "family") return "가족 변형 카드 · 1마리 2 · 2마리 5 · 3마리 이상 9점";
-    if (variant === "intermediate") return "중급 변형 카드 · 2마리 5 · 3마리 8 · 4마리 이상 12점";
-    const c = csSelectedCards()[key] || "A";
-    return c + " · " + (CS_CARD_SHORT[key][c] || "");
-  }
-
-  function csHabPtsHtml(sz, bo, corridorOn) {
-    if (!corridorOn) return '0점 <span class="bon zero">꺼짐</span>';
-    return sz + '점 <span class="bon' + (bo ? "" : " zero") + '">상위 +' + bo + '</span>';
-  }
-  function csSumlineHtml(bd) {
-    return '<b>합계 (서식지 ' + (bd.corridorOn ? (bd.habPts + bd.bonPts) : "0·꺼짐") + ' + 동물 ' + bd.aniPts + ' + 솔방울 ' + bd.pine + ')</b><span>' + bd.total + '점</span>';
-  }
-  /* 점수 입력 중에는 패널 전체(#csScore)를 innerHTML로 다시 그리지 않고
-     합계·보너스 글자만 부분 갱신한다 → <input> 포커스가 절대 풀리지 않는다. */
-  function csUpdateLive() {
-    const info = csTotals();
-    const i = csState.active;
-    const d = csState.data[i];
-    const bon = info.bonuses[i] || [0, 0, 0, 0, 0];
-    const corridorOn = csCorridorOn();
-    CS_HAB.forEach((h, k) => {
-      const el = document.querySelector('#csScore [data-cshabpts="' + k + '"]');
-      if (el) el.innerHTML = csHabPtsHtml(d.hab[k] || 0, corridorOn ? (bon[k] || 0) : 0, corridorOn);
-    });
-    const pinePts = document.querySelector('#csScore [data-cspinepts]');
-    if (pinePts) pinePts.textContent = (d.pine || 0) + '점';
-    const sl = document.querySelector('#csScore [data-cssum]');
-    if (sl) sl.innerHTML = csSumlineHtml(info.bd[i]);
-    scUpdateTotals("cs", info.totals);
+  function csHabTileHtml(k, h, d, bon, corridorOn) {
+    const sz = d.hab[k] || 0;
+    const bo = corridorOn ? (bon[k] || 0) : 0;
+    return '<div class="tile hab">' +
+      '<div class="lb"><span class="nm">' + h.icon + ' ' + h.name + '</span><span class="sp"></span>' +
+        '<span class="pt">' + (corridorOn ? sz : 0) + '점</span>' +
+        (corridorOn ? '<span class="bonchip' + (bo ? "" : " zero") + '">상위 +' + bo + '</span>' : '') +
+      '</div>' +
+      '<div class="ctl">' +
+        '<button type="button" class="stp" data-cshab="' + k + ':-1" aria-label="' + h.name + ' 줄이기"' + (corridorOn ? "" : " disabled") + '>−</button>' +
+        '<span class="val">' + (corridorOn ? sz : 0) + '</span>' +
+        '<button type="button" class="stp" data-cshab="' + k + ':1" aria-label="' + h.name + ' 늘리기"' + (corridorOn ? "" : " disabled") + '>+</button>' +
+      '</div></div>';
   }
 
   function csRender() {
     scPaintCount("cs", csState);
     const info = csTotals();
     scRenderStrip("cs", csState, info.totals, (i) => { csState.active = i; csSave(); csRender(); });
-    const i = csState.active; const d = csState.data[i];
+    const i = csState.active; const d = csState.data[i]; const bd = info.bd[i];
     const bon = info.bonuses[i] || [0, 0, 0, 0, 0];
-    const bd = info.bd[i];
     const corridorOn = csCorridorOn();
     const variant = csVariant();
     const sel = csSelectedCards();
     const who = $("#csWho"); if (who) who.textContent = csName(i);
-    let html = "";
-    // 0) 야생동물 점수 카드 선택 (A·B·C·D / 가족·중급 변형) — 헤더 한 줄에 변형 버튼 포함
-    html += '<div class="sc-sec cs-cardsec"><div class="sc-sech">🃏 야생동물 점수 카드' +
+    if (!CS_ANI.some((a) => a.key === csSel)) csSel = "bear";
+    let h = "";
+
+    /* ① 야생동물 점수 카드 — A·B·C·D 선택 (표준/가족/중급) */
+    h += '<div class="sc-sec"><div class="sc-sech">🃏 야생동물 점수 카드<small>동물 탭을 누르면 그 기준이 아래에 크게 펼쳐져요</small>' +
       '<span class="cs-variant" role="group" aria-label="점수 카드 변형">' +
       CS_VARIANTS.map((v) => '<button type="button" data-csvar="' + v.key + '" class="' + (variant === v.key ? "on" : "") + '" title="' + esc(v.tip) + '">' + esc(v.name) + '</button>').join("") +
-      '</span></div><div class="cs-cards">';
+      '</span></div><div class="cchips">';
     CS_ANI.forEach((a) => {
-      html += '<div class="cs-crow' + (variant !== "standard" ? " var" : "") + '"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
-        '<div class="cs-cseg" role="group" aria-label="' + a.name + ' 점수 카드">' +
-        CS_CARD_KEYS.map((k) => '<button type="button" data-cscard="' + a.key + ':' + k + '" class="' + (sel[a.key] === k ? "on" : "") + '"' + (variant !== "standard" ? " disabled" : "") + ' aria-pressed="' + (sel[a.key] === k ? "true" : "false") + '">' + k + '</button>').join("") +
-        '</div><span class="cs-cread" title="' + esc(csRuleLine(a.key)) + '">' + esc(csRuleLine(a.key)) + '</span></div>';
+      const card = sel[a.key];
+      h += '<div class="cchip2" data-cardbox="' + a.key + '"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
+        '<div class="cseg" role="group" aria-label="' + a.name + ' 점수 카드">' +
+        CS_CARD_KEYS.map((k) => '<button type="button" data-cscard="' + a.key + ':' + k + '" class="' + (variant === "standard" && card === k ? "on" : "") + '" aria-pressed="' + (variant === "standard" && card === k ? "true" : "false") + '"' + (variant !== "standard" ? " disabled" : "") + '>' + k + '</button>').join("") +
+        '</div></div>';
     });
-    html += '</div></div>';
-    // 서식지
-    html += '<div class="sc-sec' + (corridorOn ? "" : " off") + '"><div class="sc-sech">🌿 서식지 광역 지형 ' +
-      '<small>' + (corridorOn ? "최대 연결 타일 수 = 점수 · 상위권 보너스 자동" : "점수 꺼짐 · 끄면 0점 처리") + '</small>' +
-      '<label class="cs-toggle" title="서식지 광역 지형·상위권 점수 ON/OFF"><input type="checkbox" id="csCorridor"' + (corridorOn ? " checked" : "") + '><span class="knob"></span><span class="onoff">' + (corridorOn ? "ON" : "OFF") + '</span></label></div>';
-    CS_HAB.forEach((h, k) => {
-      const sz = d.hab[k] || 0; const bo = corridorOn ? (bon[k] || 0) : 0;
-      html += '<div class="strow"><span class="nm">' + h.icon + ' ' + h.name + '</span>' +
-        '<button type="button" class="stp" data-cshab="' + k + ':-1" aria-label="' + h.name + ' 줄이기">−</button>' +
-        '<input type="number" inputmode="numeric" min="0" max="20" value="' + (sz || "") + '" placeholder="0" data-cshabin="' + k + '" aria-label="' + h.name + ' 최대 연결 수"' + (corridorOn ? "" : " disabled") + '>' +
-        '<button type="button" class="stp" data-cshab="' + k + ':1" aria-label="' + h.name + ' 늘리기">+</button>' +
-        '<span class="pts" data-cshabpts="' + k + '">' + csHabPtsHtml(sz, bo, corridorOn) + '</span></div>';
-    });
-    html += '</div>';
-    // 동물 (선택된 카드 규칙 요약) + 솔방울
-    const cardSummary = variant === "standard" ? CS_ANI.map((a) => a.name + " " + sel[a.key]).join(" · ") : (variant === "family" ? "가족 변형 카드" : "중급 변형 카드");
-    html += '<div class="sc-sec"><div class="sc-sech">🐻 야생동물 점수 <small>' + cardSummary + '</small></div><div class="cs-anigrid">';
-    CS_ANI.forEach((a, k) => {
-      html += '<div class="cs-acell"><span class="anm">' + a.icon + ' ' + a.name + '</span>' +
-        '<input type="number" inputmode="numeric" min="0" max="200" value="' + ((d.ani[k] || 0) || "") + '" placeholder="0" data-csani="' + k + '" aria-label="' + a.name + ' 점수"></div>';
-    });
-    html += '</div>' +
-      '<div class="strow cs-pinerow"><span class="nm">🌰 남은 솔방울</span>' +
-      '<input type="number" inputmode="numeric" min="0" max="30" value="' + ((d.pine || 0) || "") + '" placeholder="0" data-cspine="1" aria-label="남은 솔방울 개수">' +
-      '<span class="pts" data-cspinepts>' + (d.pine || 0) + '점 <small style="font-size:9.5px;color:#8fa0b8;font-weight:800;">1개당 1점</small></span></div></div>';
-    // 합계
-    html += '<div class="sumline" data-cssum>' + csSumlineHtml(bd) + '</div>';
-    $("#csScore").innerHTML = html;
+    h += '</div></div>';
 
-    $$("#csScore [data-csvar]").forEach((b) => b.addEventListener("click", () => {
-      csState.variant = b.dataset.csvar; csSave(); csRender();
-    }));
-    $$("#csScore [data-cscard]").forEach((b) => b.addEventListener("click", () => {
-      if (csVariant() !== "standard") return;
-      const parts = b.dataset.cscard.split(":");
-      csState.cards[parts[0]] = parts[1]; csSave(); csRender();
-    }));
-    const cor = $("#csScore #csCorridor");
-    if (cor) cor.addEventListener("change", () => {
-      csState.corridor = !!cor.checked; csSave(); csRender();
-      toast(csState.corridor ? "서식지 광역 지형 점수를 켰어요" : "서식지 광역 지형 점수를 껐어요 (0점 처리)");
+    /* ② 동물 탭 줄 — 곰·매·여우·엘크·연어 (각 소계 배지) */
+    h += '<div class="atabs" role="tablist" aria-label="동물 선택">';
+    CS_ANI.forEach((a, k) => {
+      const on = csSel === a.key;
+      h += '<button type="button" class="atab' + (on ? " on" : "") + '" role="tab" aria-selected="' + on + '" data-cstab="' + a.key + '">' +
+        '<span class="ico">' + a.icon + '</span><span class="nm">' + a.name + '</span>' +
+        (variant === "standard" ? '<i class="cc">' + sel[a.key] + '</i>' : '') +
+        '<span class="sc">' + bd.ani[k] + '<small>점</small></span></button>';
     });
-    $$("#csScore [data-cshab]").forEach((b) => b.addEventListener("click", () => {
-      if (!csCorridorOn()) return;
-      const [k, dv] = b.dataset.cshab.split(":").map(Number);
-      const cur = csState.data[csState.active].hab[k] || 0;
-      csState.data[csState.active].hab[k] = clamp(cur + dv, 0, 20);
-      csSave(); csRender();
-    }));
-    // 입력(input)은 부분 갱신만 → 포커스 유지
-    $$("#csScore [data-cshabin]").forEach((inp) => inp.addEventListener("input", () => {
-      if (!csCorridorOn()) return;
-      const k = Number(inp.dataset.cshabin);
-      csState.data[csState.active].hab[k] = clamp(parseInt(inp.value, 10) || 0, 0, 20);
-      csSave(); csUpdateLive();
-    }));
-    $$("#csScore [data-csani]").forEach((inp) => inp.addEventListener("input", () => {
-      const k = Number(inp.dataset.csani);
-      csState.data[csState.active].ani[k] = clamp(parseInt(inp.value, 10) || 0, 0, 200);
-      csSave(); csUpdateLive();
-    }));
-    const pi = $("#csScore [data-cspine]");
-    if (pi) pi.addEventListener("input", () => {
-      csState.data[csState.active].pine = clamp(parseInt(pi.value, 10) || 0, 0, 30);
-      csSave(); csUpdateLive();
+    h += '</div>';
+
+    /* ③ 선택한 동물 — 기준 전체 문장 + 큰 +/− 카운터 */
+    const selIdx = Math.max(0, CS_ANI.findIndex((a) => a.key === csSel));
+    const selA = CS_ANI[selIdx]; const selKey = selA.key;
+    const def = csTileDefs(selKey);
+    const counts = csCountsFor(d, selKey);
+    const hasCounts = def.tiles.some((t) => (Number(counts[t.id]) || 0) > 0);
+    const aiVal = (!hasCounts && csAiOverride(d, selIdx) != null) ? csAiOverride(d, selIdx) : null;
+    const tileCount = def.tiles.length + (def.bonus ? 1 : 0);
+    const tileCols = tileCount <= 2 ? 2 : Math.min(4, tileCount);
+    h += '<div class="sc-sec selsec"><div class="selhead"><span class="sn">' + selA.icon + ' ' + selA.name + ' ' +
+      (variant === "standard" ? '<i class="cchip">' + sel[selKey] + '</i>' : '') + ' 기준</span>' +
+      (variant === "standard" ? '<span class="stag">점수 카드 ' + sel[selKey] + '</span>' : '<span class="stag">변형 카드</span>') +
+      (aiVal != null ? '<span class="aitag">🤖 AI 판독</span>' : '') +
+      '<span class="sp">' + bd.ani[selIdx] + '<small>점</small></span></div>' +
+      '<div class="selrule">' + esc(def.rule) + '</div>' +
+      '<div class="selgrid" style="grid-template-columns:repeat(' + tileCols + ',minmax(0,1fr))">';
+    def.tiles.forEach((t) => {
+      const n = Number(counts[t.id]) || 0;
+      h += '<div class="bigtile"><div class="lb"><span>' + t.lb + '</span><span class="pt">= ' + csTileScore(t, n) + '점</span></div>' +
+        '<div class="ctl">' +
+          '<button type="button" class="bstp" data-csdec="' + selKey + ':' + t.id + '" aria-label="' + t.lb + ' 줄이기">−</button>' +
+          '<span class="bval">' + n + '</span>' +
+          '<button type="button" class="bstp" data-csinc="' + selKey + ':' + t.id + '" aria-label="' + t.lb + ' 늘리기">+</button>' +
+        '</div></div>';
+    });
+    if (def.bonus) {
+      const ok = def.bonus.test(counts);
+      h += '<div class="bigtile bonus' + (ok ? " on" : "") + '"><div class="lb"><span>' + def.bonus.lb + '</span><span class="pt">' + def.bonus.pt + '</span></div>' +
+        '<div class="bonchk">' + (ok ? "✓ 받음 +" + def.bonus.pts : "아직 없음") + '</div></div>';
+    }
+    h += '</div></div>';
+
+    /* ④ 서식지 광역 지형 */
+    h += '<div class="sc-sec' + (corridorOn ? "" : " off") + '"><div class="sc-sech">🌿 서식지 광역 지형' +
+      '<small>' + (corridorOn ? "최대 연결 타일 수 = 점수 · 상위권 보너스 자동" : "꺼짐 · 서식지 점수 0점 처리") + '</small>' +
+      '<label class="cs-toggle push" title="광역 지형·상위권 보너스 ON/OFF"><span>광역 보너스</span>' +
+        '<input type="checkbox" id="csCorridor"' + (corridorOn ? " checked" : "") + '><span class="knob"></span>' +
+        '<span class="onoff">' + (corridorOn ? "ON" : "OFF") + '</span></label></div><div class="habgrid">';
+    CS_HAB.forEach((hb, k) => { h += csHabTileHtml(k, hb, d, bon, corridorOn); });
+    h += '</div></div>';
+
+    /* ⑤ 남은 솔방울 */
+    h += '<div class="sc-sec pinesec"><div class="pinerow">' +
+      '<span class="pnm">🌰 남은 솔방울<small>1개당 1점</small></span>' +
+      '<button type="button" class="stp" data-cspine="-1" aria-label="남은 솔방울 줄이기">−</button>' +
+      '<span class="val">' + bd.pine + '</span>' +
+      '<button type="button" class="stp" data-cspine="1" aria-label="남은 솔방울 늘리기">+</button>' +
+      '<span class="pres">' + bd.pine + '점</span>' +
+    '</div></div>';
+
+    /* ⑥ 합계 바 (고정) */
+    h += '<div class="totalbar"><span class="tlab">합계</span>' +
+      '<span class="tbreak">' + (corridorOn
+        ? ('서식지 <b>' + (bd.habPts + bd.bonPts) + '</b> (기본 ' + bd.habPts + ' + 상위 ' + bd.bonPts + ') + ')
+        : '서식지 <b>0</b> (꺼짐) + ') +
+      '동물 <b>' + bd.aniPts + '</b> + 솔방울 <b>' + bd.pine + '</b></span>' +
+      '<span class="tval">' + bd.total + '<small>점</small></span></div>';
+
+    $("#csScore").innerHTML = h;
+  }
+
+  function csWireScore() {
+    const root = $("#csScore"); if (!root || root.dataset.wired === "1") return;
+    root.dataset.wired = "1";
+    root.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-cstab]");
+      if (tab) { csSel = tab.dataset.cstab; csRender(); return; }
+      const vr = e.target.closest("[data-csvar]");
+      if (vr) { csState.variant = vr.dataset.csvar; csSave(); csRender(); return; }
+      const cd = e.target.closest("[data-cscard]");
+      if (cd) {
+        if (csVariant() !== "standard") return;
+        const parts = cd.dataset.cscard.split(":");
+        csState.cards[parts[0]] = parts[1]; csSave(); csRender(); return;
+      }
+      const inc = e.target.closest("[data-csinc],[data-csdec]");
+      if (inc) {
+        const isInc = !!inc.dataset.csinc;
+        const parts = (isInc ? inc.dataset.csinc : inc.dataset.csdec).split(":");
+        const ani = parts[0], tid = parts[1];
+        const d = csState.data[csState.active];
+        const box = csCountsFor(d, ani);
+        box[tid] = clamp((Number(box[tid]) || 0) + (isInc ? 1 : -1), 0, 99);
+        // 카운터를 직접 누르면 그 동물의 AI 판독 점수는 지우고 카운터 계산으로 바꾼다
+        const ai = CS_ANI.findIndex((a) => a.key === ani);
+        if (ai >= 0 && d.ai) d.ai[ai] = null;
+        csSave(); csRender(); return;
+      }
+      const hb = e.target.closest("[data-cshab]");
+      if (hb) {
+        if (!csCorridorOn()) return;
+        const parts = hb.dataset.cshab.split(":").map(Number);
+        const d = csState.data[csState.active];
+        d.hab[parts[0]] = clamp((d.hab[parts[0]] || 0) + parts[1], 0, 20);
+        csSave(); csRender(); return;
+      }
+      const pn = e.target.closest("[data-cspine]");
+      if (pn) {
+        const d = csState.data[csState.active];
+        d.pine = clamp((d.pine || 0) + Number(pn.dataset.cspine), 0, 30);
+        csSave(); csRender();
+      }
+    });
+    root.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "csCorridor") {
+        csState.corridor = !!e.target.checked; csSave(); csRender();
+        toast(csState.corridor ? "서식지 광역 지형 점수를 켰어요" : "서식지 광역 지형 점수를 껐어요 (0점 처리)");
+      }
     });
   }
 
@@ -1431,13 +1651,14 @@
       '<div class="sc-app">' +
         scStripHtml("cs") +
         '<div class="sc-main">' +
-          '<div class="sc-panel"><div class="phead"><h2>' + calcIconSvg() + '점수 입력 <span style="margin-left:6px;font-size:11px;font-weight:800;color:#8fa0b8;" id="csWho"></span></h2>' +
+          '<div class="sc-panel"><div class="phead"><h2>' + calcIconSvg() + '점수 입력 <span class="who" id="csWho"></span></h2>' +
             '<span style="margin-left:auto;display:flex;gap:6px;"><button class="gmini" id="csNew" type="button">🔄 새 게임</button><button class="gmini rank" id="csRank" type="button">🏆 순위</button></span></div>' +
             '<div class="sc-body" id="csScore"></div></div>' +
           photoPanelHtml("cs") +
         '</div>' +
       '</div>';
     scWireCount(bar, "cs", csState, () => { csSave(); csRender(); });
+    csWireScore();
     csRender();
     csPhotoApi = wirePhotoPanel("cs", csState, {
       prompt: () => csBuildPrompt(),
@@ -1452,7 +1673,12 @@
           const v = (read != null && isFinite(Number(read))) ? read : json[h.key];
           d.hab[i] = clamp(Math.round(num(v, d.hab[i])), 0, 20);
         });
-        CS_ANI.forEach((a, i) => { d.ani[i] = g(a.key); });
+        // AI가 읽은 동물 점수는 'AI 판독 점수'로 표시 — 카운터를 누르면 그 동물은 카운터 계산으로 바뀐다
+        CS_ANI.forEach((a, i) => {
+          d.ai[i] = g(a.key);
+          CS_CARD_KEYS.forEach((k) => { d.cnt[a.key][k] = {}; });
+          d.cnt[a.key].VAR = {};
+        });
         d.pine = clamp(Math.round(num(json.pinecones, d.pine)), 0, 30);
         csSave(); csRender();
         const cardTxt = csVariant() === "standard" ? CS_ANI.map((a) => a.name + " " + csSelectedCards()[a.key]).join("·") : (csVariant() === "family" ? "가족 변형" : "중급 변형");
@@ -1473,13 +1699,13 @@
       for (let i = 0; i < csState.count; i++) {
         const b = info.bd[i];
         rows.push({ name: csName(i), color: pcolor(i), total: b.total,
-          detail: (b.corridorOn ? ("서식지 " + (b.habPts + b.bonPts) + (b.bonPts ? " (상위 +" + b.bonPts + ")" : "")) : "서식지 0 (꺼짐)") + " · 동물 " + b.aniPts + " · 솔방울 " + b.pine });
+          detail: (b.corridorOn ? ("서식지 " + (b.habPts + b.bonPts) + (b.bonPts ? " (상위 +" + b.bonPts + ")" : "")) : "서식지 0 (꺼짐)") + " · 동물 " + b.aniPts + " + 솔방울 " + b.pine });
       }
       openRank("캐스캐디아", rows, "점");
     });
   };
 
-  /* ---------- 티켓 투 라이드 유럽 ---------- */
+  /* ---------- 티켓 투 라이드 유럽 (v7 · 2열 분할) ---------- */
   const TTR_LENS = [{ n: 1, pts: 1 }, { n: 2, pts: 2 }, { n: 3, pts: 4 }, { n: 4, pts: 7 }, { n: 6, pts: 15 }, { n: 8, pts: 21 }];
   const TTR_ID = "woori-bg-ttr.v1";
   let ttrState = null;
@@ -1554,42 +1780,50 @@
 
   let ttrPhotoApi = null;
 
-  function ttrSumlineHtml(d, bd) {
-    return '<b>합계 (노선 ' + bd.routePts + ' + 티켓 ' + ((d.ticketsDone || 0) - (d.ticketsFail || 0)) + ' + 기차역 ' + bd.stPts + ' + 특급 ' + bd.exPts + ')</b><span>' + bd.total + '점</span>';
+  function ttrBreakHtml(d, bd) {
+    const tk = (d.ticketsDone || 0) - (d.ticketsFail || 0);
+    return '노선 <b>' + bd.routePts + '</b> + 티켓 <b>' + tk + '</b> (' + (d.ticketsDone || 0) + '−' + (d.ticketsFail || 0) + ') + 기차역 <b>' + bd.stPts + '</b> + 특급 <b>' + bd.exPts + '</b>';
   }
   function ttrChipsHtml(list, kind) {
     if (!list || !list.length) {
-      return '<span class="tixempty">' + (kind === "done" ? "완료한 티켓 점수를 하나씩 추가하세요" : "미완료 티켓이 없으면 비워 두세요") + '</span>';
+      return '<span class="empty">' + (kind === "done" ? "완료한 티켓 점수를 하나씩 추가하세요" : "미완료 티켓이 없으면 비워 두세요") + '</span>';
     }
     let h = "";
     list.forEach((v, idx) => {
-      h += '<span class="ttr-chip" data-ttrchip="' + kind + ':' + idx + '">' + v + '<button type="button" data-ttrdel="' + kind + ':' + idx + '" aria-label="' + v + '점 티켓 빼기">✕</button></span>';
+      h += '<span class="chip" data-ttrchip="' + kind + ':' + idx + '">' + v + '점<button type="button" data-ttrdel="' + kind + ':' + idx + '" aria-label="' + v + '점 티켓 빼기">✕</button></span>';
     });
     return h;
   }
-  /* 입력 중에는 패널 전체를 다시 그리지 않고 합계 글자만 부분 갱신 → <input> 포커스 유지 */
+  /* 입력 중에는 패널 전체를 다시 그리지 않고 바뀐 숫자만 부분 갱신 → <input> 포커스 유지 */
   function ttrUpdateLive() {
     const i = ttrState.active, d = ttrState.data[i];
     ttrSyncTickets(d);
     const bd = ttrBreakdown(i);
     TTR_LENS.forEach((l, k) => {
+      const v = document.querySelector('#ttScore [data-ttrval="' + k + '"]');
+      if (v) v.textContent = String(d.routes[k] || 0);
       const el = document.querySelector('#ttScore [data-ttrlv="' + k + '"]');
-      if (el) el.textContent = '= ' + ((d.routes[k] || 0) * l.pts) + '점';
+      if (el) el.textContent = ((d.routes[k] || 0) * l.pts) + '점';
     });
-    const rs = document.querySelector('#ttScore [data-ttrroutesum]'); if (rs) rs.textContent = '노선 합계 ' + bd.routePts + '점';
+    const rs = document.querySelector('#ttScore [data-ttrroutesum]'); if (rs) rs.textContent = String(bd.routePts);
+    const sv = document.querySelector('#ttScore [data-ttrstval]'); if (sv) sv.textContent = String(d.stations || 0);
     const stp = document.querySelector('#ttScore [data-ttrstpts]'); if (stp) stp.textContent = '+' + bd.stPts + '점';
+    const exb = document.querySelector('#ttScore [data-ttrexpress]');
+    if (exb) { exb.classList.toggle("on", !!d.express); exb.setAttribute("aria-pressed", d.express ? "true" : "false"); exb.textContent = d.express ? "✓ 받아요" : "안 받아요"; }
+    const exp = document.querySelector('#ttScore [data-ttrexpts]'); if (exp) exp.textContent = '+' + bd.exPts + '점';
     const dsum = document.querySelector('#ttScore [data-ttrtixsum="done"]'); if (dsum) dsum.textContent = '+' + (d.ticketsDone || 0) + '점';
     const fsum = document.querySelector('#ttScore [data-ttrtixsum="fail"]'); if (fsum) fsum.textContent = '−' + (d.ticketsFail || 0) + '점';
     const dc = document.querySelector('#ttScore [data-ttrchips="done"]'); if (dc) dc.innerHTML = ttrChipsHtml(d.doneList, "done");
     const fc = document.querySelector('#ttScore [data-ttrchips="fail"]'); if (fc) fc.innerHTML = ttrChipsHtml(d.failList, "fail");
-    const sl = document.querySelector('#ttScore [data-ttrsum]'); if (sl) sl.innerHTML = ttrSumlineHtml(d, bd);
+    const sl = document.querySelector('#ttScore [data-ttrsum]'); if (sl) sl.innerHTML = ttrBreakHtml(d, bd);
+    const tv = document.querySelector('#ttScore [data-ttrtotal]'); if (tv) tv.innerHTML = bd.total + '<small>점</small>';
     scUpdateTotals("tt", ttrTotals().totals);
   }
   function ttrAddTicket(kind) {
     const d = ttrState.data[ttrState.active];
     const inp = document.getElementById(kind === "done" ? "ttDoneAdd" : "ttFailAdd");
     if (!inp) return;
-    const v = Math.max(0, Math.round(parseInt(inp.value, 10) || 0));
+    const v = clamp(Math.round(parseInt(inp.value, 10) || 0), 0, 999);
     if (!v) { inp.focus(); return; }
     (kind === "done" ? d.doneList : d.failList).push(v);
     inp.value = "";
@@ -1602,62 +1836,103 @@
     const info = ttrTotals();
     scRenderStrip("tt", ttrState, info.totals, (i) => { ttrState.active = i; ttrSave(); ttrRender(); });
     const i = ttrState.active; const d = ttrState.data[i]; const bd = info.bd[i];
-    let html = "";
-    html += '<div class="sc-sec"><div class="sc-sech">🚂 놓은 노선 점수 <small>1칸 1 · 2칸 2 · 3칸 4 · 4칸 7 · 6칸 15 · 8칸 21점</small></div><div class="ttr-lens">';
+    let h = "";
+
+    /* ① 놓은 노선 점수 — 3×2 큰 +/− 타일 (48px) */
+    h += '<div class="sc-sec"><div class="sc-sech">🚂 놓은 노선 점수' +
+      '<small>1칸 1 · 2칸 2 · 3칸 4 · 4칸 7 · 6칸 15 · 8칸 21점 (5·7칸 노선은 없어요)</small>' +
+      '<span class="routesum">노선 합계 <b data-ttrroutesum>' + bd.routePts + '</b>점</span></div><div class="routegrid">';
     TTR_LENS.forEach((l, k) => {
       const c = d.routes[k] || 0;
-      html += '<div class="ttr-len"><span class="ln">' + l.n + '칸</span>' +
-        '<input type="number" inputmode="numeric" min="0" max="20" value="' + (c || "") + '" placeholder="0" data-ttrl="' + k + '" aria-label="' + l.n + '칸 노선 개수">' +
-        '<span class="lv" data-ttrlv="' + k + '">= ' + (c * l.pts) + '점</span></div>';
+      h += '<div class="tile rtile">' +
+        '<div class="lb"><span class="nm">' + l.n + '칸 노선</span><span class="sp"></span><span class="pt">칸당 ' + l.pts + '점</span></div>' +
+        '<div class="ctl">' +
+          '<button type="button" class="stp" data-ttrroute="' + k + ':-1" aria-label="' + l.n + '칸 노선 줄이기">−</button>' +
+          '<span class="val" data-ttrval="' + k + '">' + c + '</span>' +
+          '<button type="button" class="stp" data-ttrroute="' + k + ':1" aria-label="' + l.n + '칸 노선 늘리기">+</button>' +
+          '<span class="res" data-ttrlv="' + k + '">' + (c * l.pts) + '점</span>' +
+        '</div></div>';
     });
-    html += '</div><div class="ttr-routesum" data-ttrroutesum style="margin-top:6px;font-size:12px;font-weight:900;color:var(--royal-dark);">노선 합계 ' + bd.routePts + '점</div></div>';
+    h += '</div></div>';
 
-    html += '<div class="sc-sec"><div class="sc-sech">🎫 목적지 티켓 <small>점수를 하나씩 입력해 추가하면 자동으로 합산돼요</small></div>' +
-      '<div class="ttr-tixgrid">' +
-        '<div class="ttr-tixcol done"><div class="ttr-tixhead"><span>✅ 완료 (+)</span><span class="tixsum" data-ttrtixsum="done">+' + (d.ticketsDone || 0) + '점</span></div>' +
-          '<div class="ttr-addrow"><input id="ttDoneAdd" type="number" inputmode="numeric" min="0" step="1" placeholder="티켓 점수" aria-label="완료한 목적지 티켓 점수"><button type="button" data-ttradd="done">추가</button></div>' +
-          '<div class="ttr-chips" data-ttrchips="done">' + ttrChipsHtml(d.doneList, "done") + '</div></div>' +
-        '<div class="ttr-tixcol fail"><div class="ttr-tixhead"><span>❌ 미완료 (−)</span><span class="tixsum" data-ttrtixsum="fail">−' + (d.ticketsFail || 0) + '점</span></div>' +
-          '<div class="ttr-addrow"><input id="ttFailAdd" type="number" inputmode="numeric" min="0" step="1" placeholder="티켓 점수" aria-label="미완료 목적지 티켓 점수"><button type="button" data-ttradd="fail">추가</button></div>' +
-          '<div class="ttr-chips" data-ttrchips="fail">' + ttrChipsHtml(d.failList, "fail") + '</div></div>' +
+    /* ② 목적지 티켓 — 완료·미완료 두 칸 + 칩 자동 합산 */
+    h += '<div class="sc-sec"><div class="sc-sech">🎫 목적지 티켓' +
+      '<small>점수를 하나씩 입력해 추가하면 자동으로 합산돼요 · 칩의 ✕로 뺄 수 있어요</small></div>' +
+      '<div class="tixgrid">' +
+        '<div class="tixcol done"><div class="tixhead"><span>✅ 완료 티켓</span><span class="tixsum" data-ttrtixsum="done">+' + (d.ticketsDone || 0) + '점</span></div>' +
+          '<div class="tixrow"><input class="tixinp" id="ttDoneAdd" type="number" inputmode="numeric" min="0" max="999" step="1" placeholder="티켓 점수" aria-label="완료한 목적지 티켓 점수">' +
+          '<button type="button" class="addbtn" data-ttradd="done">추가</button></div>' +
+          '<div class="chips" data-ttrchips="done">' + ttrChipsHtml(d.doneList, "done") + '</div></div>' +
+        '<div class="tixcol fail"><div class="tixhead"><span>❌ 미완료 티켓</span><span class="tixsum" data-ttrtixsum="fail">−' + (d.ticketsFail || 0) + '점</span></div>' +
+          '<div class="tixrow"><input class="tixinp" id="ttFailAdd" type="number" inputmode="numeric" min="0" max="999" step="1" placeholder="티켓 점수" aria-label="미완료 목적지 티켓 점수">' +
+          '<button type="button" class="addbtn" data-ttradd="fail">추가</button></div>' +
+          '<div class="chips" data-ttrchips="fail">' + ttrChipsHtml(d.failList, "fail") + '</div></div>' +
       '</div></div>';
 
-    html += '<div class="sc-sec"><div class="sc-sech">🚉 기차역 · 유럽 특급 <small>미사용 기차역 개당 +4점 · 유럽 특급 +10점</small></div>' +
-      '<div class="strow" style="grid-template-columns:112px 30px 46px 30px minmax(0,1fr);"><span class="nm">🚉 미사용 기차역</span>' +
-        '<button type="button" class="stp" data-ttrs="-1">−</button>' +
-        '<input type="number" inputmode="numeric" min="0" max="3" value="' + ((d.stations || 0) || "") + '" placeholder="0" id="ttStations" aria-label="미사용 기차역 수">' +
-        '<button type="button" class="stp" data-ttrs="1">+</button>' +
-        '<span class="pts" data-ttrstpts>+' + bd.stPts + '점</span></div>' +
-      '<label class="chktog' + (d.express ? " on" : "") + '" style="margin-top:4px;" for="ttExpress"><input type="checkbox" id="ttExpress"' + (d.express ? " checked" : "") + '> 🏆 유럽 특급 보너스 (+10점 · 가장 긴 노선)</label></div>';
-    html += '<div class="sumline" data-ttrsum>' + ttrSumlineHtml(d, bd) + '</div>';
-    $("#ttScore").innerHTML = html;
+    /* ③ 기차역 · 최장 노선(유럽 특급) */
+    h += '<div class="sc-sec"><div class="sc-sech">🚉 기차역 · 최장 노선' +
+      '<small>사용하지 않은 기차역 개당 +4점 · 가장 긴 노선 유럽 특급 +10점</small></div>' +
+      '<div class="twogrid wgrid">' +
+        '<div class="tile"><div class="lb"><span>🚉 사용하지 않은 기차역</span><span class="sp"></span><span class="pt">개당 +4점</span></div>' +
+          '<div class="ctl">' +
+            '<button type="button" class="stp" data-ttrstation="-1" aria-label="미사용 기차역 줄이기">−</button>' +
+            '<span class="val" data-ttrstval>' + (d.stations || 0) + '</span>' +
+            '<button type="button" class="stp" data-ttrstation="1" aria-label="미사용 기차역 늘리기">+</button>' +
+            '<span class="res" data-ttrstpts>+' + bd.stPts + '점</span>' +
+          '</div></div>' +
+        '<div class="tile"><div class="lb"><span>🏆 가장 긴 노선 · 유럽 특급</span><span class="sp"></span><span class="pt">+10점</span></div>' +
+          '<div class="ctl">' +
+            '<button type="button" class="exbtn' + (d.express ? " on" : "") + '" data-ttrexpress="1" aria-pressed="' + (d.express ? "true" : "false") + '">' + (d.express ? "✓ 받아요" : "안 받아요") + '</button>' +
+            '<span class="res" data-ttrexpts>+' + bd.exPts + '점</span>' +
+          '</div></div>' +
+      '</div></div>';
 
-    $$("#ttScore [data-ttrl]").forEach((inp) => inp.addEventListener("input", () => {
-      const k = Number(inp.dataset.ttrl);
-      ttrState.data[ttrState.active].routes[k] = clamp(parseInt(inp.value, 10) || 0, 0, 20);
-      ttrSave(); ttrUpdateLive();
-    }));
-    $$("#ttScore [data-ttradd]").forEach((b) => b.addEventListener("click", () => ttrAddTicket(b.dataset.ttradd)));
-    [["ttDoneAdd", "done"], ["ttFailAdd", "fail"]].forEach((pair) => {
-      const inp = document.getElementById(pair[0]);
-      if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ttrAddTicket(pair[1]); } });
+    /* ④ 합계 점수 바 (고정) */
+    h += '<div class="totalbar"><span class="tlab">합계</span>' +
+      '<span class="tbreak" data-ttrsum>' + ttrBreakHtml(d, bd) + '</span>' +
+      '<span class="tval" data-ttrtotal>' + bd.total + '<small>점</small></span></div>';
+
+    $("#ttScore").innerHTML = h;
+  }
+
+  function ttrWireScore() {
+    const root = $("#ttScore"); if (!root || root.dataset.wired === "1") return;
+    root.dataset.wired = "1";
+    root.addEventListener("click", (e) => {
+      const rt = e.target.closest("[data-ttrroute]");
+      if (rt) {
+        const parts = rt.dataset.ttrroute.split(":").map(Number);
+        const d = ttrState.data[ttrState.active];
+        d.routes[parts[0]] = clamp((d.routes[parts[0]] || 0) + parts[1], 0, 20);
+        ttrSave(); ttrUpdateLive(); return;
+      }
+      const st = e.target.closest("[data-ttrstation]");
+      if (st) {
+        const d = ttrState.data[ttrState.active];
+        d.stations = clamp((d.stations || 0) + Number(st.dataset.ttrstation), 0, 3);
+        ttrSave(); ttrUpdateLive(); return;
+      }
+      const ex = e.target.closest("[data-ttrexpress]");
+      if (ex) {
+        const d = ttrState.data[ttrState.active];
+        d.express = !d.express;
+        ttrSave(); ttrUpdateLive(); return;
+      }
+      const add = e.target.closest("[data-ttradd]");
+      if (add) { ttrAddTicket(add.dataset.ttradd); return; }
+      const del = e.target.closest("[data-ttrdel]");
+      if (del) {
+        const parts = String(del.dataset.ttrdel).split(":");
+        const kind = parts[0], idx = Number(parts[1]);
+        const d = ttrState.data[ttrState.active];
+        const list = kind === "done" ? d.doneList : d.failList;
+        if (idx >= 0 && idx < list.length) { list.splice(idx, 1); ttrUpdateLive(); ttrSave(); }
+      }
     });
-    $$("#ttScore [data-ttrs]").forEach((b) => b.addEventListener("click", () => {
-      const d2 = ttrState.data[ttrState.active];
-      d2.stations = clamp((d2.stations || 0) + Number(b.dataset.ttrs), 0, 3);
-      const stEl = document.getElementById("ttStations"); if (stEl) stEl.value = d2.stations ? String(d2.stations) : "";
-      ttrSave(); ttrUpdateLive();
-    }));
-    const stInp = document.getElementById("ttStations");
-    if (stInp) stInp.addEventListener("input", () => {
-      ttrState.data[ttrState.active].stations = clamp(parseInt(stInp.value, 10) || 0, 0, 3);
-      ttrSave(); ttrUpdateLive();
-    });
-    const ex = document.getElementById("ttExpress");
-    if (ex) ex.addEventListener("change", () => {
-      ttrState.data[ttrState.active].express = !!ex.checked;
-      const lab = ex.closest(".chktog"); if (lab) lab.classList.toggle("on", !!ex.checked);
-      ttrSave(); ttrUpdateLive();
+    root.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      if (e.target && e.target.id === "ttDoneAdd") { e.preventDefault(); ttrAddTicket("done"); }
+      if (e.target && e.target.id === "ttFailAdd") { e.preventDefault(); ttrAddTicket("fail"); }
     });
   }
 
@@ -1674,17 +1949,8 @@
         '</div>' +
       '</div>';
     scWireCount(bar, "tt", ttrState, () => { ttrSave(); ttrRender(); });
+    ttrWireScore();
     ttrRender();
-    // 티켓 칩의 ✕ 삭제(칩은 부분 갱신으로 다시 그려지므로 #ttScore에 위임)
-    $("#ttScore").addEventListener("click", (e) => {
-      const del = e.target.closest("[data-ttrdel]");
-      if (!del) return;
-      const parts = String(del.dataset.ttrdel).split(":");
-      const kind = parts[0], idx = Number(parts[1]);
-      const d = ttrState.data[ttrState.active];
-      const list = kind === "done" ? d.doneList : d.failList;
-      if (idx >= 0 && idx < list.length) { list.splice(idx, 1); ttrUpdateLive(); ttrSave(); }
-    });
     ttrPhotoApi = wirePhotoPanel("tt", ttrState, {
       prompt: TTR_PROMPT,
       apply(json) {
