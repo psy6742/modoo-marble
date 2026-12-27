@@ -3596,5 +3596,15 @@
 
 </script>
 <script src="games2.js"></script>
+<script>
+/* 오프라인 지원 — Service Worker 등록 (sw.js 가 앱 셸·사진을 미리 저장하고, 오프라인에선 캐시로 연다).
+   오프라인 재방문 때는 등록 요청을 건너뛰어 불필요한 실패 요청·콘솔 오류를 남기지 않는다. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    if (navigator.onLine === false) return;
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

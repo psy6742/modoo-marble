@@ -58,6 +58,7 @@
 | `ubongo-data.js` | 우봉고 브레인 1~200단계 보드·제시 조각·정답 (`window.UBONGO_DATA`, 카드 방향: 조각 위·보드 아래) |
 | `assets/rulebooks/{modoo,cascadia,ttr,broomarble}/page-XX.webp` | PDF 원본 쪽 이미지 46장 (쪽당 약 100~160KB) |
 | `assets/games/*.jpg` | 홈 카드 로컬 이미지 (실제 박스 사진 24종, 750×1000) — v9에서 스플렌더·포켓몬 스플렌더 실물 박스 사진 추가, 부루마불 사진 세로 가운데 정렬 |
+| `sw.js` | 오프라인 Service Worker (`modoo-marble-v1`) — 앱 셸·아이콘·홈 박스 사진 24장·규칙서 4종 첫 쪽 프리캐시(39개 ≈ 4.2MB), HTML·JS 네트워크 우선→캐시 폴백, 사진·규칙서 페이지 캐시 우선+런타임 캐시(나머지 42장). `modoo-marble-*` 캐시만 정리해 같은 도메인 다른 앱 캐시는 건드리지 않음. Gemini API는 캐시하지 않고 그대로 통과 |
 | `manifest.webmanifest` | 앱 이름 `우리 집 보드게임`, 아이콘, standalone 설정 |
 | `verify.py` / `verify2.py` | 로컬 개발·검증용 (`.gitignore`로 배포 제외) |
 
@@ -91,6 +92,14 @@
 
 - 별장은 0·1·2채(누를 때마다 1채 → 2채 → 0채), 빌딩·호텔은 각 0·1채 선택.
 - 현금 권종(7종): 50만 · 10만 · 5만 · 2만 · 1만 · 5천 · 1천원권.
+
+## 오프라인 지원 — Service Worker `sw.js` (`modoo-marble-v1`, 2026-12-27)
+
+- iPad Safari에서 인터넷 없이 열리도록 `sw.js`를 추가하고 `index.html` 끝에 등록 코드를 넣었습니다(기능·UI·데이터 로직은 그대로).
+- **프리캐시 39개(≈ 4.2MB)**: `./`·`index.html`·`manifest.webmanifest`·`rulebooks.js`·`marble-data.js`·`ubongo-data.js`·`games2.js`·아이콘 4종·`assets/games/*.jpg` 24장·규칙서 4종 `page-01.webp`. 규칙서 나머지 42장(≈ 6.6MB)은 처음 열 때 런타임 캐시에 저장합니다(오프라인에서는 온라인에서 한 번 열어 본 쪽만 표시).
+- **전략**: HTML·JS·CSS·manifest는 네트워크 우선(`no-cache` 재검증) → 오프라인이면 캐시 폴백. 내비게이션은 `/`·`/index.html`·쿼리 주소 모두 캐시의 `index.html`로 폴백하고, 온라인에서 받은 HTML을 `index.html` 자리에 다시 저장합니다. 사진·아이콘·규칙서 페이지는 캐시 우선 + 온라인이면 뒤에서 갱신(SWR).
+- `activate`에서 `modoo-marble-*` 옛 캐시만 삭제하고 `clients.claim()`, `install`에서 `skipWaiting()`. 같은 도메인(psy6742.github.io)의 다른 앱 캐시는 지우지 않습니다.
+- Gemini 사진 점수 계산(`generativelanguage.googleapis.com`)은 인터넷이 필요하며 캐시하지 않고 그대로 통과시킵니다.
 
 ## v9 변경 — 홈 화면 아이콘 D안(계산기+주사위) · 스플렌더 실물 박스 사진 · 부루마불 세로 가운데 정렬
 
